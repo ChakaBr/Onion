@@ -1,0 +1,28 @@
+{
+  "name": "onion",
+  "version": "1.0.0",
+  "description": "Assistente de builds que roda uma camada acima do jogo",
+  "main": "src/main/principal.js",
+  "scripts": {
+    "start": "electron .",
+    "teste": "node --test testes/leitor.test.js testes/partes.test.js",
+    "olho": "dotnet build olho/olho.csproj -c Release -o olho/bin/saida",
+    "instalador": "electron-builder --win --publish never"
+  },
+  "author": "SamurayChaka",
+  "license": "SEE LICENSE IN LICENCA.md",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "qrcode": "^1.5.4"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "productName": "Onion",
+  "homepage": "https://github.com/ChakaBr/Onion",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ChakaBr/Onion.git"
+  }
+}

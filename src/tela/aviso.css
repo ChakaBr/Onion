@@ -1,0 +1,10 @@
+html, body { background: transparent; overflow: hidden; } #palco { position: fixed; inset: 0; font-size: calc(1.95vh * var(--t, 1)); }
+.moldura { position: absolute; border-radius: .5em; box-shadow: 0 0 0 .16em var(--v), 0 0 0 .42em #0009, 0 0 0 .56em color-mix(in srgb, var(--v) 55%, transparent), 0 0 0 .86em #0006, 0 0 0 .96em color-mix(in srgb, var(--v) 25%, transparent); }
+.placa { position: absolute; background: #1b110cf5; border-radius: .45em; border-left: .42em solid var(--v); padding: .55em .9em .65em .8em; max-width: 27em; min-width: 13em; box-shadow: 0 .3em 1.2em #000a; }
+.placa .palavra { font: 800 1.95em/1 Bricolage; color: var(--v); letter-spacing: -.01em; } .placa p { margin-top: .35em; line-height: 1.28; text-wrap: pretty; } .placa .preco { font-weight: 700; color: var(--mel); }
+.placa .dif { float: right; font: 700 1.2em/1.5 Bricolage; color: var(--v); margin-left: .8em; }
+.marca { position: absolute; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; font: 800 .95em/1 Bricolage; color: #1b110c; background: var(--v); box-shadow: 0 0 0 .18em #000b; transform: translateY(-50%); }
+.quadro { position: absolute; background: #1b110cf5; border-radius: .5em; padding: .9em 1em 1em; box-shadow: 0 .4em 1.6em #000b; } .quadro h2 { font-size: 1.32em; } .quadro ul { list-style: none; padding: 0; } .quadro li { margin-top: .5em; line-height: 1.25; } .quadro li b { display: block; }
+.gema { color: var(--palha); } .bolas { display: flex; flex-direction: column; gap: .6em; margin-top: .75em; } .bola { display: flex; gap: .65em; align-items: center; line-height: 1.2; } .bola i { flex: none; width: 2.1em; height: 2.1em; border-radius: 50%; background: var(--b); color: #1b110c; font: 800 1.05em/2.05em Bricolage; text-align: center; } .bola small { display: block; color: var(--palha); font-size: .86em; }
+canvas { display: block; width: 100%; border-radius: .4em; margin-top: .9em; }
+.recado { left: 50%; top: 7vh; transform: translateX(-50%); max-width: 32em; } .recado p { margin-top: .35em; color: var(--palha); line-height: 1.3; }

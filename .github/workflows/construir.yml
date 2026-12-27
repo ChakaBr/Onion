@@ -1,0 +1,63 @@
+name: Construir e testar
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+permissions:
+  contents: write
+concurrency: { group: construir, cancel-in-progress: true }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx install-electron
+      - name: Testes das regras e do leitor
+        run: npm run teste
+      - name: Compilar o olho
+        run: npm run olho
+      - name: Tela em 1920x1080
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Teste de ponta a ponta
+        shell: pwsh
+        timeout-minutes: 8
+        env:
+          ONION_TESTE: windows
+          ONION_PASTA: ${{ runner.temp }}\onion
+          ONION_SAIDA: ${{ github.workspace }}\saida
+          ONION_LINKS: https://mobalytics.gg/poe-2/builds/p4wnyhofs-explosive-bleed-master-at-arms-duelist https://youtu.be/tdm1m5E6DFE
+        run: |
+          npx electron . | Out-Host
+          Get-Content saida\log.txt
+      - name: Gerar o instalador
+        run: npx electron-builder --win --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Instalar e abrir o programa instalado
+        shell: pwsh
+        run: |
+          Start-Process dist\Onion-Instalador.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\onion\Onion.exe"; if (!(Test-Path $exe)) { $exe = "$env:LOCALAPPDATA\Programs\Onion\Onion.exe" }
+          $p = Start-Process $exe -PassThru; Start-Sleep 12
+          "instalado: $exe; processos: $((Get-Process Onion,onion-olho -ErrorAction SilentlyContinue | Group-Object Name | ForEach-Object { $_.Name + '=' + $_.Count }) -join ' ')" | Tee-Object -Append saida\log.txt
+          Add-Type -AssemblyName System.Drawing,System.Windows.Forms; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.X,$b.Y,0,0,$i.Size); $i.Save("$pwd\saida\w-instalado.png")
+          Get-Process Onion,onion-olho -ErrorAction SilentlyContinue | Stop-Process -Force
+          "instalador: $([math]::Round((Get-Item dist\Onion-Instalador.exe).Length/1MB)) MB" | Tee-Object -Append saida\log.txt
+      - name: Guardar as fotos do teste
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/f && cp -r saida/* /tmp/f/ 2>/dev/null || true
+          cd /tmp/f && git init -q -b ci-fotos && git config user.name onion-robo && git config user.email onion-robo@users.noreply.github.com && git add -A && git commit -qm "Teste ${{ github.sha }}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-fotos
+      - name: Publicar a versão, se for nova
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V já publicada"; exit 0; fi
+          gh release create "v$V" dist/Onion-Instalador.exe dist/Onion-Instalador.exe.blockmap dist/latest.yml --title "Onion $V" --notes-file NOVIDADES.md --target "${{ github.sha }}"

@@ -1,0 +1,18 @@
+// Cria o filtro da build em cima do filtro do NeverSink (licença MIT). Por padrão nada some do chão.
+const fs = require('fs'), path = require('path');
+const bloco = (nome, cond, tam, txt, borda, fundo, som, raio, icone) => [`Show # Onion: ${nome}`, ...cond.map(c => '\t' + c), `\tSetFontSize ${tam}`, `\tSetTextColor ${txt}`, `\tSetBorderColor ${borda}`, `\tSetBackgroundColor ${fundo}`, som && `\tPlayAlertSound ${som}`, raio && `\tPlayEffect ${raio}`, icone && `\tMinimapIcon ${icone}`].filter(Boolean).join('\n') + '\n';
+const CLASSES = { 'Two Hand Swords': 'Espada de duas mãos', 'One Hand Swords': 'Espada de uma mão', 'Two Hand Axes': 'Machado de duas mãos', 'Two Hand Maces': 'Maça de duas mãos', 'One Hand Maces': 'Maça de uma mão', Quarterstaves: 'Bastão', Spears: 'Lança', Bows: 'Arco', Crossbows: 'Besta', Wands: 'Varinha', Staves: 'Cajado', Sceptres: 'Cetro', Daggers: 'Adaga', Flails: 'Mangual' };
+function criar(o) { // o: { armas, gemaHabilidade, gemaEspirito, gemaReforco, som, esconder, joias, patuas, nome }
+  const B = '255 255 255 255', s = x => (o.som ? x : null), q = l => l.map(x => `"${String(x).replace(/["\r\n]/g, '')}"`).join(' '), n = (v, d) => Math.max(1, Math.min(20, parseInt(v, 10) || d)); const R = [];
+  if ((o.armas || []).length) R.push(bloco('arma da build, amarela', ['Rarity Rare', `Class == ${q(o.armas)}`], 45, B, '255 140 0 255', '150 40 0 255', s('3 300'), 'Orange', '0 Orange Kite'), bloco('arma da build, azul', ['Rarity Magic', `Class == ${q(o.armas)}`], 42, '140 170 255 255', '255 140 0 255', '20 20 60 255', null, 'Orange Temp', '1 Orange Kite'));
+  const g = (nome, base, nv) => bloco(`${nome} ${nv} ou mais`, [`GemLevel >= ${nv}`, `BaseType "${base}"`], 45, B, '0 255 255 255', '0 90 110 255', s('2 300'), 'Cyan', '0 Cyan Triangle');
+  R.push(g('gema de habilidade bruta', 'Uncut Skill Gem', n(o.gemaHabilidade, 9)), g('gema de espírito bruta', 'Uncut Spirit Gem', n(o.gemaEspirito, 8)), g('gema de reforço bruta', 'Uncut Support Gem', n(o.gemaReforco, 3)));
+  const A = '255 255 119 255';
+  R.push(bloco('botas amarelas', ['Rarity Rare', 'Class == "Boots"'], 45, A, '0 255 0 255', '0 60 0 255', null, 'Green', '1 Green Diamond'), bloco('anel e amuleto amarelos', ['Rarity Rare', 'Class == "Rings" "Amulets"'], 45, A, '0 255 0 255', '0 60 0 255', null, 'Green', '1 Green Diamond'), bloco('luvas, elmo, peitoral e cinto amarelos', ['Rarity Rare', 'Class == "Gloves" "Helmets" "Body Armours" "Belts"'], 42, A, '0 170 0 255', '0 40 0 230'));
+  if ((o.joias || []).length) R.push(bloco('joia da build', ['Rarity Magic Rare', `BaseType == ${q(o.joias)}`], 45, B, '255 60 60 255', '110 0 0 255', s('2 300'), 'Red', '1 Red Diamond'));
+  if ((o.patuas || []).length) R.push(bloco('patuá da build', ['Rarity Normal Magic', `BaseType == ${q(o.patuas)}`], 42, B, '0 255 0 255', '0 60 0 255', null, null, '2 Green Diamond'));
+  let t = fs.readFileSync(path.join(__dirname, 'filtro', 'base.filter'), 'utf8').replace(/^\uFEFF/, ''), mudou = 0;
+  if (!o.esconder) t = t.split(/^(?=(?:Show|Hide)\b)/m).map(p => { if (!p.startsWith('Hide')) return p; mudou++; p = 'Show' + p.slice(4); return p.replace(/^\tSetFontSize \d+/m, '\tSetFontSize 32').replace(/^\tSetBackgroundColor .*/m, '\tSetBackgroundColor 20 20 0 180'); }).join('').replace(/^\tSetFontSize (\d+)/gm, (_, x) => '\tSetFontSize ' + Math.max(30, +x));
+  return `# Onion: ${o.nome || 'filtro da build'}\n# Destaques da build em cima.${o.esconder ? '' : ' NADA fica escondido.'}\n# Base: NeverSink's filter 2 (0-SOFT), licença MIT, Copyright (c) NeverSink\n# https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2\n\n` + R.join('\n') + '\n' + t;
+}
+module.exports = { criar, CLASSES };

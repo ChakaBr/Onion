@@ -1,0 +1,146 @@
+// Onion: roda uma camada acima do jogo. Só olha e informa: nunca clica, nunca gasta ponto, nunca vende.
+const { app, BrowserWindow, Tray, Menu, screen, globalShortcut, ipcMain, shell, clipboard, nativeImage, net } = require('electron');
+const path = require('path'), fs = require('fs'), os = require('os');
+const TESTE = process.env.ONION_TESTE || '', RAIZ = path.join(__dirname, '..', '..'); if (process.env.ONION_PASTA) app.setPath('userData', process.env.ONION_PASTA);
+const Olho = require('./olho'), Estado = require('./estado'), Builds = require('./builds'), Registro = require('./registro'), Precos = require('./precos'), jogos = require('../jogos'), { ler } = require('../nucleo/leitura'), contexto = require('../nucleo/contexto'), { Botoes, B, nome: nomeBotoes } = require('../nucleo/botoes');
+if (!app.requestSingleInstanceLock()) app.quit();
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.setAppUserModelId('br.com.chaka.onion'); app.setName('Onion');
+
+let E, builds, olho, registro, precos, painel, aviso, bandeja, atual = { jogo: null, build: null }, sessao = { itens: [], conferidas: {}, conferidaEm: 0 }, lendo = false, continuo = null, janelaJogo = null, ultimoFoco = 0, status = { olho: 'abrindo', controle: false, jogo: false, tela: '', atualizacao: '', aviso: '' };
+const D = () => E.d, eu = () => E.eu(atual.build), exeOlho = () => (process.platform === 'win32' ? [path.join(app.isPackaged ? process.resourcesPath : RAIZ, 'olho', app.isPackaged ? '' : 'bin/saida', 'onion-olho.exe')] : [process.execPath, [path.join(RAIZ, 'testes', 'olho-falso.js')]]);
+
+function escolhe() { // jogo e build ativos
+  const j = jogos.jogo(D().jogo, D().jogos) || jogos.jogo('poe2'); atual.jogo = j; const l = builds.de(j.info.id); atual.build = builds.pega(D().build[j.info.id]) || l[0] || null; if (atual.build && atual.build.jogo !== j.info.id) atual.build = l[0] || null;
+  sessao.itens = []; sessao.conferidas = {}; clearInterval(continuo); continuo = null; if (j.info.leitura.continua) continuo = setInterval(() => olhar('continuo'), 900); if (aviso) aviso.setContentProtection(!!j.info.leitura.continua && !TESTE);
+}
+const proc = () => (TESTE ? { processo: '', titulo: atual.jogo.info.titulo } : { processo: atual.jogo.info.processo, titulo: atual.jogo.info.processo ? '' : atual.jogo.info.titulo });
+
+// ---------- a leitura: um aperto, uma foto ----------
+async function olhar(origem) {
+  if (lendo) return; lendo = true; const cont = origem === 'continuo';
+  try {
+    const j = await olho.pede({ cmd: 'janela', ...proc() }); if (j.erro) { if (!cont) mostra({ tipo: 'recado', titulo: 'O leitor de tela ainda está abrindo', texto: 'Aperte de novo em alguns segundos.' }); return; }
+    acompanhaJogo(j); if (!j.achou) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não achei o jogo aberto', texto: `Abra o ${atual.jogo.info.nome} e aperte de novo.` }); return; }
+    if (!j.frente && !TESTE) return; // nunca lê outra janela que não seja o jogo
+    if (j.minimizada || j.w < 300) return; janelaJogo = j; if (!cont && aviso.isVisible()) { aviso.webContents.send('limpa'); await new Promise(r => setTimeout(r, 45)); }
+    const r = await ler(olho, atual.jogo, { x: j.x, y: j.y, w: j.w, h: j.h, ...(cont ? { seMudou: true } : {}) }); if (r.igual) return;
+    if (r.preta) { status.tela = 'exclusiva'; mostra({ tipo: 'recado', titulo: 'O jogo está em tela cheia exclusiva', texto: 'Nas opções de vídeo do jogo, troque o modo de tela para janela sem borda. Assim eu consigo ver e aparecer por cima.' }); return; } status.tela = 'ok';
+    trata(r, cont, origem);
+  } catch (e) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não consegui ler agora', texto: e.message }); } finally { lendo = false; }
+}
+const ctx = () => contexto({ jogo: atual.jogo, build: atual.build, eu: eu(), precos: atual.jogo.info.id === 'poe2' ? precos : null, limite: D().limite });
+
+function trata(r, cont, origem) {
+  const m = eu(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel;
+  for (const q of r.equipados || []) guardaEquipado(q);
+  if (r.foco) {
+    ultimoFoco = Date.now(); const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
+    const q = r.foco.quadro, item = { hora: Date.now(), nome: titulo(r.foco), base: r.foco.base || '', tipo: r.foco.tipo, raridade: r.foco.raridade || '', atributos: (r.foco.atributos || []).map(a => ({ pt: escreveAtributo(a), en: a.en })), dps: r.foco.dpsFisico || 0, nivel: r.foco.nivel || null, v, ms: r.ms, onde: (v.onde || []) };
+    sessao.itens.unshift({ ...item, bruto: limpaItem(r.foco) }); sessao.itens.length = Math.min(sessao.itens.length, 60);
+    return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h } });
+  }
+  if (cont || origem === 'direcional') return; if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
+  mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
+}
+const titulo = f => (f.tipo === 'gema' ? f.nome : f.tipo === 'gemaBruta' ? `${f.nome}, nível ${f.nivel}` : f.tipo === 'moeda' ? f.nome + (f.quantidade > 1 ? ` (${f.quantidade})` : '') : f.raridade === 'unico' || !f.base ? f.nome : f.base), escreveAtributo = a => { let i = 0; return a.pt.replace(/#/g, () => { const v = a.valores[i++]; return v == null ? '?' : v.toLocaleString('pt-BR'); }); };
+const limpaItem = f => { const { quadro, ...x } = f; return x; };
+function guardaEquipado(f) {
+  if (!f.lugar || !(f.atributos || []).length && !f.dpsFisico) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
+  const i = l.findIndex(x => k(x) === k(n) || (Math.abs((x.dpsFisico || 0) - (n.dpsFisico || 0)) < .5 && n.dpsFisico && x.base === n.base)); if (i >= 0) l.splice(i, 1); l.unshift(n); l.length = Math.min(l.length, max); E.salva();
+}
+function confereHabilidades(r) {
+  const m = eu(), b = atual.build; if (!b) return; if (Date.now() - sessao.conferidaEm > 90e3) sessao.conferidas = {}; sessao.conferidaEm = Date.now(); const marcas = [];
+  for (const h of r.habilidades || []) { m.niveisGemas[h.en] = h.nivel; sessao.conferidas[h.en] = 1; const q = b.habilidades.find(x => x.en === h.en), falta = q ? q.suportes.filter(s => !m.postas[q.en + '|' + s.en]) : []; marcas.push({ x: h.x, y: h.y, w: h.w, h: h.h, nome: h.nome, certo: !!q, falta: falta.map(s => s.pt), total: q ? q.suportes.length : 0 }); }
+  E.salva(); const faltam = b.habilidades.filter(x => !x.quando && !sessao.conferidas[x.en]).map(x => x.pt); mostra({ tipo: 'habilidades', marcas, faltam });
+}
+function proximas(n = 1) {
+  const b = atual.build, m = eu(), p = b && b.passivas; if (!p) return { grupos: [], feito: 0, total: 0 }; const G = p.paradas.filter(g => g[g.length - 1] > m.feitoAte).slice(0, n + 2);
+  return { grupos: G.map(g => g.map(i => { const [id, c, a] = p.seq[i - 1]; return { n: i, id, conjunto: c, atributo: a, livro: i >= (p.livros || 1e9) && c > 0 }; })), feito: m.feitoAte, total: p.seq.length };
+}
+
+// ---------- avisos por cima do jogo ----------
+function encaixa() {
+  let r; if (janelaJogo && janelaJogo.w) r = process.platform === 'win32' ? screen.screenToDipRect(null, { x: janelaJogo.x, y: janelaJogo.y, width: janelaJogo.w, height: janelaJogo.h }) : { x: janelaJogo.x, y: janelaJogo.y, width: janelaJogo.w, height: janelaJogo.h }; else r = screen.getPrimaryDisplay().bounds;
+  aviso.setBounds({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }); return janelaJogo && janelaJogo.w ? janelaJogo.w / r.width : 1;
+}
+function mostra(a) {
+  const k = encaixa(); aviso.webContents.send('aviso', { ...a, k, segundos: D().segundos, voz: D().voz ? D().volume : 0, tamanho: D().tamanho, cobre: D().jogo }); if (!aviso.isVisible()) aviso.showInactive(); aviso.setAlwaysOnTop(true, 'screen-saver'); if (painel && painel.isVisible()) manda();
+}
+
+// ---------- jogo aberto, registro e controle ----------
+function acompanhaJogo(j) {
+  const antes = status.jogo; status.jogo = !!j.achou; if (j.achou && j.w) janelaJogo = j; if (!j.achou) janelaJogo = null;
+  if (j.achou && atual.jogo.info.registro) registro.abre(D().registro || registro.acha(j.exe)); if (!j.achou) registro.fecha(); if (antes !== status.jogo) manda();
+}
+async function vigia() { const j = await olho.pede({ cmd: 'janela', ...proc() }, 4000); if (!j.erro) acompanhaJogo(j); }
+function subiu(e) {
+  const m = eu(); if (m.personagem && e.quem !== m.personagem) return; const novo = !e.passado && e.nivel > (m.nivel || 0); m.personagem = e.quem; m.nivel = e.nivel; E.salva(); if (novo && atual.build && atual.build.passivas) mostra({ tipo: 'passivas', subiu: e.nivel, ...proximas() }); manda();
+}
+let botoes, botaoAntes = 0;
+function controle(m) {
+  if (m.on !== status.controle) { status.controle = m.on; manda(); } const novos = m.b & ~botaoAntes; botaoAntes = m.b;
+  if (painel && painel.isVisible() && painel.isFocused() && !botoes.aprender) { painel.webContents.send('controle', { b: m.b, novos }); return; }
+  botoes.muda(m.b);
+  if (D().direcional && atual.jogo.info.leitura.direcional && novos & 15 && Date.now() - ultimoFoco < 25e3 && !lendo) setTimeout(() => olhar('direcional'), 190); // um aperto do direcional, uma leitura
+}
+function teclas() {
+  globalShortcut.unregisterAll(); const falhou = []; const reg = (t, f) => { if (!t) return; try { if (!globalShortcut.register(t, f)) falhou.push(t); } catch { falhou.push(t); } }; let ult = 0;
+  reg(D().tecla, () => { const t = Date.now(), seguindo = t - ult < 130; ult = t; if (!seguindo) olhar('tecla'); }); reg(D().teclaMenu, () => { const t = Date.now(); if (t - ult < 350) return; ult = t; alterna(); }); status.teclas = falhou;
+}
+function alterna(pag) { if (painel.isVisible() && painel.isFocused() && !pag) { painel.hide(); if (status.jogo) olho.pede({ cmd: 'frente', ...proc() }); return; } painel.show(); painel.focus(); if (pag) painel.webContents.send('pagina', pag); manda(); }
+
+// ---------- o que o painel vê ----------
+const resumoBuild = b => ({ id: b.id, nome: b.nome, autor: b.autor || '', jogo: b.jogo, links: b.links || {}, minha: b.minha, habilidades: b.habilidades.length, passivas: b.passivas ? b.passivas.seq.length : 0, falta: b.falta || [], etapas: b.etapas || null, etapa: b.etapa });
+function visao() {
+  const b = atual.build, m = eu(), j = atual.jogo; return { versao: app.getVersion(), status: { ...status, idiomas: olho.idiomas, preco: precos.d ? { liga: precos.d.liga, em: precos.d.em, divino: precos.d.divino, n: Object.keys(precos.d.itens).length } : null, precoErro: precos.erro || '' }, cfg: { ...D(), eu: undefined }, nomesBotao: { botao: D().botao ? nomeBotoes(D().botao) : '', botaoMenu: D().botaoMenu ? nomeBotoes(D().botaoMenu) : '' },
+    jogo: j.info, jogos: [...jogos.embutidos(), ...Object.keys(D().jogos)].map(id => jogos.jogo(id, D().jogos).info), builds: builds.de(j.info.id).map(resumoBuild), build: b ? { ...b, arquivo: undefined } : null, eu: m, proximas: proximas(2), faltam: b && j.faltam ? j.faltam(ctx()).slice(0, 12) : [], itens: sessao.itens.map(({ bruto, ...x }) => x), filtro: { ...(b ? b.filtro : {}), ...(b ? D().filtro[b.id] : {}) }, filtroFeito: b ? D()['filtroFeito_' + b.id] || null : null };
+}
+let tm; function manda() { clearTimeout(tm); tm = setTimeout(() => { if (painel && !painel.isDestroyed()) painel.webContents.send('visao', visao()); }, 40); }
+const pastaPoe2 = () => path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2');
+function abrirPagina(url, js) { // janela escondida, sem sessão do usuário, só para ler o guia
+  return new Promise((ok, no) => {
+    const w = new BrowserWindow({ show: false, width: 1300, height: 1000, webPreferences: { partition: 'importar', sandbox: true, contextIsolation: true, nodeIntegration: false, images: false } }); w.webContents.setAudioMuted(true); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-prevent-unload', e => e.preventDefault()); let fim = false; const acaba = (f, v) => { if (fim) return; fim = true; clearTimeout(t); setTimeout(() => w.destroy(), 10); f(v); }, t = setTimeout(() => acaba(no, new Error('A página demorou demais para abrir.')), 45000);
+    w.webContents.on('did-fail-load', (_, c, d, u, principal) => { if (principal && c !== -3) acaba(no, new Error('Não consegui abrir a página: ' + d)); }); w.webContents.session.setPermissionRequestHandler((_, __, f) => f(false));
+    w.loadURL(url, { userAgent: w.webContents.userAgent.replace(/(Onion|onion|Electron)\/\S+ /g, '') }).then(async () => { let r; for (let i = 0; i < 12 && !fim; i++) { await new Promise(z => setTimeout(z, 1200)); r = await w.webContents.executeJavaScript(js, true); if ((r.etapas || []).length || (i > 3 && (r.textos || []).length > 200)) break; } acaba(ok, r || {}); }).catch(e => acaba(no, e));
+  });
+}
+const importador = () => require('./importar');
+const ACOES = {
+  visao: () => visao(), olhar: () => olhar('painel'), fechar: () => alterna(), sair: () => { app.isQuitting = true; app.quit(); }, copiar: t => { clipboard.writeText(String(t).slice(0, 5000)); return true; },
+  abrir: u => { if (/^https:\/\//.test(u)) shell.openExternal(u); }, ajuste: ({ k, v }) => { const P = { voz: 'boolean', volume: 'number', segundos: 'number', direcional: 'boolean', limite: 'number', tecla: 'string', teclaMenu: 'string', botao: 'number', botaoMenu: 'number', tamanho: 'number', primeira: 'boolean', comecarComJogo: 'boolean' }; if (typeof v !== P[k]) return; D()[k] = v; if (/^tecla/.test(k)) teclas(); if (k === 'comecarComJogo' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, args: ['--quieto'] }); E.salva(); manda(); },
+  aprender: k => new Promise(r => { if (!['botao', 'botaoMenu'].includes(k)) return r(null); const t = setTimeout(() => { botoes.aprender = null; r(null); }, 8000); botoes.ouve(m => { clearTimeout(t); D()[k] = m; E.salva(); manda(); r(nomeBotoes(m)); }); }),
+  posta: ({ h, s, v }) => { const m = eu(); if (v) m.postas[h + '|' + s] = 1; else delete m.postas[h + '|' + s]; E.salva(); manda(); }, feitas: n => { const m = eu(), t = atual.build && atual.build.passivas ? atual.build.passivas.seq.length : 0; m.feitoAte = Math.max(0, Math.min(t, n | 0)); E.salva(); manda(); },
+  usarItem: i => { const it = sessao.itens[i]; if (it && it.bruto.lugar) guardaEquipado(it.bruto); manda(); }, esquecer: () => { eu().equipado = {}; E.salva(); manda(); }, mostrarProximas: () => { alterna(); setTimeout(() => mostra({ tipo: 'passivas', ...proximas() }), 250); },
+  usarBuild: id => { const b = builds.pega(id); if (b) { D().build[b.jogo] = id; escolhe(); E.salva(); manda(); } }, apagarBuild: id => { builds.apaga(id); escolhe(); manda(); },
+  importar: async ({ texto, etapa }) => { const t = texto || clipboard.readText(), j = jogos.jogo('poe2'); const b = await importador().importar(t, { abrirPagina, buscar: (u, o) => net.fetch(u, o), porEn: j.porEn, modelo: builds.pega('poe2-sangramento-mestre-de-armas'), etapa }); const s = builds.salva({ ...b, minha: true, origem: /^https?:/.test(t) ? t.trim() : '' }); D().build.poe2 = s.id; D().jogo = 'poe2'; escolhe(); E.salva(); manda(); return resumoBuild(s); },
+  trocarEtapa: async ({ id, etapa }) => { const b = builds.pega(id); if (!b || !b.origem) throw new Error('Esta build não tem etapas para trocar.'); const n = await ACOES.importar({ texto: b.origem, etapa }); builds.apaga(id); manda(); return n; },
+  usarJogo: id => { if (jogos.jogo(id, D().jogos)) { D().jogo = id; escolhe(); E.salva(); manda(); } }, apagarJogo: id => { delete D().jogos[id]; if (D().jogo === id) D().jogo = 'poe2'; escolhe(); E.salva(); manda(); },
+  criarJogo: d => { const id = 'meu-' + String(d.nome || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').slice(0, 30); if (!d.nome || !(d.atributos || []).length) throw new Error('Escreva o nome do jogo e pelo menos um atributo.'); D().jogos[id] = { id, nome: String(d.nome).slice(0, 60), titulo: String(d.titulo || d.nome).slice(0, 80), processo: String(d.processo || '').slice(0, 80), continua: !!d.continua, idioma: 'pt-BR', equipado: d.equipado || 'Equipado', tipos: (d.tipos || []).slice(0, 40), atributos: d.atributos.slice(0, 80).map(a => ({ nome: String(a.nome).slice(0, 80), peso: +a.peso || 1 })) }; const b = { id: id + '-build', jogo: id, versao: 1, minha: true, nome: String(d.build || 'Minha build').slice(0, 80), autor: '', links: d.link ? { guia: String(d.link) } : {}, habilidades: [], equipamento: {}, filtro: {} }; builds.salva(b); D().jogo = id; D().build[id] = b.id; escolhe(); E.salva(); manda(); return id; },
+  filtroCriar: o => { const F = require('../jogos/poe2/filtro'), b = atual.build; const op = { armas: (o.armas || []).filter(a => F.CLASSES[a]), gemaHabilidade: o.gemaHabilidade, gemaEspirito: o.gemaEspirito, gemaReforco: o.gemaReforco, som: !!o.som, esconder: !!o.esconder, joias: b.filtro.joias || [], patuas: b.filtro.patuas || [] }; D().filtro[b.id] = op; const dir = pastaPoe2(); fs.mkdirSync(dir, { recursive: true }); const arq = path.join(dir, 'Onion.filter'); fs.writeFileSync(arq, F.criar({ ...op, nome: b.nome }), 'utf8'); D()['filtroFeito_' + b.id] = Date.now(); E.salva(); manda(); return arq; },
+  filtroAplicar: async () => { if (!fs.existsSync(path.join(pastaPoe2(), 'Onion.filter'))) throw new Error('Crie o filtro primeiro.'); const j = await olho.pede({ cmd: 'janela', ...proc() }); if (!j.achou) throw new Error('Abra o Path of Exile 2 e entre com o personagem antes de aplicar.'); painel.hide(); const r = await olho.pede({ cmd: 'chat', ...proc(), texto: '/itemfilter Onion' }); if (!r.ok) throw new Error('Não consegui levar o comando ao jogo. Escolha "Onion" em Opções, no filtro de itens.'); setTimeout(() => mostra({ tipo: 'recado', titulo: 'Comando do filtro enviado', texto: 'Se o chão não mudar, escolha "Onion" no filtro de itens, nas opções do jogo.' }), 700); return true; },
+  planejador: () => { const P = require('../jogos/poe2/planejador'), d = path.join(pastaPoe2(), 'BuildPlanner'); fs.mkdirSync(d, { recursive: true }); const arq = path.join(d, ('Onion - ' + atual.build.nome).replace(/[^\p{L}\d ._-]/gu, '').slice(0, 80) + '.build'); fs.writeFileSync(arq, JSON.stringify(P.exportar(atual.build), null, 1)); return arq; },
+  arvore: () => { const A = require('../jogos/poe2/dados/arvore.json'); return A; }, atualizar: () => { if (status.atualizacao === 'pronta') { app.isQuitting = true; require('electron-updater').autoUpdater.quitAndInstall(true, true); } else procuraVersao(true); }, doacao: () => JSON.parse(fs.readFileSync(path.join(RAIZ, 'recursos', 'doacao.json'), 'utf8')), lugar: ({ lugar }) => (eu().equipado[lugar] || []).map(limpaItem),
+};
+ipcMain.handle('acao', async (ev, nome, dado) => { if (ev.senderFrame !== ev.sender.mainFrame || !Object.hasOwn(ACOES, nome)) return { erro: 'ação desconhecida' }; try { return { ok: await ACOES[nome](dado) }; } catch (e) { return { erro: e.message }; } });
+
+let auto; function procuraVersao(pedida) {
+  if (!app.isPackaged || process.platform !== 'win32') { if (pedida) { status.atualizacao = 'desenvolvimento'; manda(); } return; }
+  if (!auto) { auto = require('electron-updater').autoUpdater; auto.autoDownload = true; auto.autoInstallOnAppQuit = true; auto.logger = null; const s = (x, v) => { status.atualizacao = x; if (v) status.versaoNova = v; manda(); }; auto.on('checking-for-update', () => s('procurando')); auto.on('update-available', i => s('baixando', i.version)); auto.on('update-not-available', () => s('em dia')); auto.on('update-downloaded', i => { s('pronta', i.version); mostra({ tipo: 'recado', titulo: `Onion ${i.version} pronto`, texto: 'Ele se atualiza sozinho quando você fechar o programa.' }); }); auto.on('error', () => s('sem resposta')); }
+  auto.checkForUpdates().catch(() => {});
+}
+function janelas() {
+  const web = { preload: path.join(__dirname, 'ponte.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false };
+  painel = new BrowserWindow({ width: 1240, height: 800, minWidth: 980, minHeight: 640, show: false, backgroundColor: '#1b110c', title: 'Onion', icon: path.join(RAIZ, 'recursos', 'onion-logo.png'), autoHideMenuBar: true, webPreferences: web }); painel.removeMenu(); painel.loadFile(path.join(RAIZ, 'src', 'tela', 'painel.html')); painel.on('close', e => { if (!app.isQuitting) { e.preventDefault(); painel.hide(); } });
+  aviso = new BrowserWindow({ width: 800, height: 600, show: false, frame: false, transparent: true, resizable: false, movable: false, focusable: false, skipTaskbar: true, hasShadow: false, fullscreenable: false, title: 'Onion por cima', webPreferences: web }); aviso.setIgnoreMouseEvents(true); aviso.setAlwaysOnTop(true, 'screen-saver'); aviso.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); aviso.loadFile(path.join(RAIZ, 'src', 'tela', 'aviso.html'));
+  for (const w of [painel, aviso]) { w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', e => e.preventDefault()); } ipcMain.on('aviso-acabou', () => { if (!aviso.isDestroyed()) aviso.hide(); });
+}
+app.whenReady().then(async () => {
+  E = new Estado(app.getPath('userData')); builds = new Builds(app.getPath('userData')); precos = new Precos(path.join(app.getPath('userData'), 'precos-poe2.json'), (u, o) => net.fetch(u, o)); registro = new Registro(); botoes = new Botoes(() => [{ id: 'olhar', mascara: D().botao, segurar: !D().botaoMenu }, { id: 'menu', mascara: D().botaoMenu }], (id, fase) => { if (id === 'menu' || fase === 'segurou') alterna(); else olhar('controle'); });
+  olho = new Olho(...exeOlho()); olho.on('pronto', () => { status.olho = 'pronto'; manda(); vigia(); }); olho.on('falha', m => { status.olho = 'falha: ' + m; manda(); }); olho.on('controle', controle);
+  escolhe(); janelas(); olho.liga(); olho.escuta(true); teclas(); registro.on('nivel', subiu); registro.on('lugar', e => { eu().lugar = e.nome; manda(); });
+  try { bandeja = new Tray(nativeImage.createFromPath(path.join(RAIZ, 'recursos', 'onion-logo.png')).resize({ width: 32, height: 32 })); bandeja.setToolTip('Onion'); bandeja.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir o Onion', click: () => alterna('inicio') }, { label: 'Conferir se há versão nova', click: () => procuraVersao(true) }, { type: 'separator' }, { label: 'Sair', click: ACOES.sair }])); bandeja.on('click', () => alterna()); } catch {}
+  painel.once('ready-to-show', () => { if (!process.argv.includes('--quieto')) { painel.show(); manda(); } }); setInterval(vigia, 5000); const novidades = () => { precos.atualiza().then(manda); builds.atualiza('poe2', (u, o) => net.fetch(u, o)).then(n => { if (n) { escolhe(); manda(); } }); procuraVersao(); }; setTimeout(novidades, 3000); setInterval(novidades, 60 * 60e3);
+  if (TESTE) require(path.join(RAIZ, 'testes', 'roteiro.js'))({ app, painel, aviso, ACOES, olhar, estado: () => ({ sessao, status, D: D(), eu: eu(), atual, visao: visao() }), olho });
+});
+app.on('second-instance', () => alterna('inicio')); app.on('window-all-closed', () => {}); app.on('before-quit', () => { app.isQuitting = true; }); app.on('will-quit', () => { globalShortcut.unregisterAll(); if (olho) olho.desliga(); if (registro) registro.fecha(); if (E) E.jaSalva(); });
+process.on('uncaughtException', e => console.error('erro:', e.stack));

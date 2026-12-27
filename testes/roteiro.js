@@ -1,0 +1,31 @@
+// Roteiro de teste: percorre as telas e os avisos e guarda fotos. Liga com ONION_TESTE=fotos.
+const fs = require('fs'), path = require('path'), S = process.env.ONION_SAIDA || path.join(__dirname, 'saida'), dorme = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ app, painel, aviso, ACOES, olhar, estado, olho }) => {
+  if (process.env.ONION_TESTE === 'windows') return emWindows({ app, painel, aviso, ACOES, estado, olho });
+  if (process.env.ONION_TESTE !== 'fotos') return; fs.mkdirSync(S, { recursive: true }); const erros = []; for (const w of [painel, aviso]) w.webContents.on('console-message', e => { if (e.level === 'error' || e.level === 'warning') erros.push(e.message); });
+  const foto = async (w, n) => fs.writeFileSync(path.join(S, n + '.png'), (await w.webContents.capturePage()).toPNG()), log = []; await dorme(2500);
+  try {
+    painel.setSize(1280, 820); painel.show(); await dorme(600); await foto(painel, 'p0-primeira'); await ACOES.ajuste({ k: 'primeira', v: false });
+    for (const [t, faz] of [['espada-altar', () => ACOES.usarItem(0)], ['espada-milagre'], ['espada-bau'], ['cinto-unico'], ['cinto-comparar'], ['comparar-aneis'], ['anel-raro'], ['gema-brutalidade'], ['gema-bruta-reforco'], ['orbe-2'], ['unico-anel'], ['joia-antiguidade'], ['patua-normal'], ['jogo'], ['habilidades-1'], ['passivas-1']]) { fs.writeFileSync(process.env.ONION_TELA, t); await olhar('teste'); await dorme(t.startsWith('passivas') ? 900 : 420); await foto(aviso, 'a-' + t); const i = estado().sessao.itens[0]; log.push(t + ' | ' + (i ? i.nome + ' | ' + i.v.palavra + ' | ' + i.v.motivo : '-')); if (faz) await faz(); }
+    for (const p of ['inicio', 'itens', 'habilidades', 'passivas', 'filtro', 'builds', 'ajustes', 'apoiar']) { painel.webContents.send('pagina', p); await dorme(500); await foto(painel, 'p-' + p); }
+  } catch (e) { erros.push(e.stack); } fs.writeFileSync(path.join(S, 'log.txt'), log.join('\n') + '\n\nERROS\n' + erros.join('\n')); app.isQuitting = true; app.exit(0);
+};
+
+// Windows de verdade: uma janela faz o papel do jogo em tela cheia, a tecla é apertada de verdade e a foto é da área de trabalho.
+async function emWindows({ app, painel, aviso, ACOES, estado, olho }) {
+  const { BrowserWindow, screen } = require('electron'), { execFileSync } = require('child_process'), T = path.join(__dirname, 'telas'), log = []; fs.mkdirSync(S, { recursive: true }); const diz = x => { log.push(x); console.log(x); fs.writeFileSync(path.join(S, 'log.txt'), log.join('\n')); };
+  const ps = c => { try { return execFileSync('powershell', ['-NoProfile', '-Command', c], { encoding: 'utf8' }).trim(); } catch (e) { return 'ERRO ' + e.message.slice(0, 200); } }, tecla = k => ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{${k}}')`);
+  const foto = n => ps(`Add-Type -AssemblyName System.Drawing,System.Windows.Forms; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.X,$b.Y,0,0,$i.Size); $i.Save('${path.join(S, n + '.png')}')`);
+  try {
+    await dorme(3000); const d = screen.getPrimaryDisplay(); diz(`tela ${d.bounds.width}x${d.bounds.height} escala ${d.scaleFactor}; leitor ${estado().status.olho}; idiomas ${olho.idiomas}; teclas com problema: ${estado().status.teclas}`); await ACOES.ajuste({ k: 'primeira', v: false }); painel.hide();
+    const jogo = new BrowserWindow({ x: 0, y: 0, width: d.bounds.width, height: d.bounds.height, frame: false, title: 'Path of Exile 2', backgroundColor: '#000' }); jogo.on('page-title-updated', e => e.preventDefault()); jogo.setFullScreen(true);
+    const poe = async f => { await jogo.loadURL('data:text/html,<title>Path of Exile 2</title><body style="margin:0;background:%23000"><img style="width:100vw;height:100vh" src="data:image/jpeg;base64,' + encodeURIComponent(fs.readFileSync(path.join(T, f + '.jpg')).toString('base64')) + '">'); jogo.focus(); await dorme(700); };
+    for (const f of ['espada-altar', 'espada-milagre', 'cinto-unico', 'gema-brutalidade', 'orbe-2', 'habilidades-1', 'passivas-1', 'jogo']) { await poe(f); const n = estado().sessao.itens.length, t = Date.now(); tecla('F8'); for (let i = 0; i < 40 && !aviso.isVisible(); i++) await dorme(50); await dorme(500); foto('w-' + f); const i = estado().sessao.itens[0]; diz(`${f}: aviso ${aviso.isVisible()} | ${estado().sessao.itens.length > n ? i.nome + ' | ' + i.v.palavra + ' | ' + i.v.motivo + ' | leitura ' + i.ms + ' ms' : 'sem item novo'}`); aviso.hide(); await dorme(200); }
+    tecla('F9'); await dorme(900); foto('w-painel'); diz('painel aberto pela tecla: ' + painel.isVisible()); painel.hide();
+    // filtro e planejador gravam nas pastas do jogo; o chat vai para uma caixa de texto que finge ser o jogo
+    diz('filtro: ' + fs.statSync(await ACOES.filtroCriar({ ...estado().atual.build.filtro })).size + ' bytes'); diz('planejador: ' + fs.statSync(ACOES.planejador()).size + ' bytes');
+    await jogo.loadURL('data:text/html,<title>Path of Exile 2</title><textarea id=t autofocus style="width:90vw;height:80vh;font-size:40px"></textarea><script>t.focus()</script>'); jogo.focus(); await dorme(500); await ACOES.filtroAplicar(); await dorme(900); diz('chat recebeu: ' + JSON.stringify(await jogo.webContents.executeJavaScript('t.value')));
+    for (const l of (process.env.ONION_LINKS || '').split(' ').filter(Boolean)) { try { const t = Date.now(), b = await ACOES.importar({ texto: l }); diz(`link ${l} -> ${b.nome} | ${b.habilidades} habilidades | ${b.passivas} pontos | etapas ${(b.etapas || []).join(', ')} | ${Date.now() - t} ms`); const x = estado().atual.build; diz('   ' + x.habilidades.map(h => `${h.pt}[${h.conjunto}]: ${h.suportes.map(s => s.pt).join(', ')}`).join(' ; ')); } catch (e) { diz(`link ${l} ERRO ${e.message}`); } }
+    painel.show(); await dorme(500); painel.webContents.send('pagina', 'builds'); await dorme(700); foto('w-builds'); const m = app.getAppMetrics(); diz('memória: ' + Math.round(m.reduce((s, x) => s + x.memory.workingSetSize, 0) / 1024) + ' MB em ' + m.length + ' processos; cpu parado: ' + m.reduce((s, x) => s + x.cpu.percentCPUUsage, 0).toFixed(1) + '%');
+  } catch (e) { diz('FALHOU ' + e.stack); } app.isQuitting = true; app.exit(0);
+}

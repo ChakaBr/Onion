@@ -1,0 +1,22 @@
+appId: br.com.chaka.onion
+productName: Onion
+copyright: © 2026 SamurayChaka
+electronLanguages: [pt-BR, en-US]
+files: [src/**/*, recursos/**/*, testes/roteiro.js, package.json, AVISOS.md]
+extraResources:
+  - from: olho/bin/saida
+    to: olho
+    filter: ['*.exe', '*.dll', '*.config']
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: recursos/onion.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  shortcutName: Onion
+  installerLanguages: [pt_BR]
+  language: '1046'
+  artifactName: Onion-Instalador.${ext}
+  deleteAppDataOnUninstall: false
+publish: { provider: github, owner: ChakaBr, repo: Onion, releaseType: release }

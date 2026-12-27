@@ -1,0 +1,88 @@
+// Transforma um link em build. Ordem: guia estruturado (Mobalytics), arquivo .build, código do Path of Building
+// e, por último, o texto da página comparado com os nomes das gemas do jogo. No YouTube, segue o guia da descrição.
+const zlib = require('zlib'), AR = require('../jogos/poe2/dados/arvore.json'), GE = require('../jogos/poe2/dados/gemas.json'), pl = require('../jogos/poe2/planejador');
+const slug = s => String(s).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), POR_SLUG = new Map(Object.keys(GE).map(n => [slug(n), n]));
+const gemaDe = s => { s = slug(s || ''); return POR_SLUG.get(s) || POR_SLUG.get(s.replace(/-\d$/, '')) || null; };
+const VIZ = (() => { const m = new Map(); for (const [a, b] of AR.lig) { if (!m.has(a)) m.set(a, []); if (!m.has(b)) m.set(b, []); m.get(a).push(b); m.get(b).push(a); } return m; })();
+
+// roda dentro da página aberta em uma janela escondida
+const NA_PAGINA = `(() => {
+  const S = window.__PRELOADED_STATE__, saida = { titulo: document.title, url: location.href, etapas: [], textos: [], links: [] }; let doc = null; const visto = new Set();
+  (function v(o, d) { if (doc || !o || typeof o !== 'object' || d > 14 || visto.has(o)) return; visto.add(o); if (o.data && o.data.buildVariants && Array.isArray(o.data.buildVariants.values)) { doc = o; return; } for (const k of Object.keys(o)) v(o[k], d + 1); })(S, 0);
+  if (doc) {
+    const nomes = {}; JSON.stringify(doc.content, (k, v) => { if (v && Array.isArray(v.childrenVariants)) for (const c of v.childrenVariants) nomes[c.id] = c.title; return v; });
+    saida.nome = doc.data.name; saida.autor = (doc.author || {}).name || ''; saida.classes = ((doc.tags || {}).data || []).map(t => t.name);
+    const nos = t => ((t || {}).selectedSlugs || []).map(s => +String(s).replace('node-', '')).filter(Boolean);
+    saida.etapas = doc.data.buildVariants.values.map((v, i) => { const p = v.passiveTree || {}; return { titulo: nomes[v.id] || 'Etapa ' + (i + 1),
+      gemas: (((v.skillGems || {}).gems) || []).map(g => ({ nome: (g.activeSkill || {}).name, slug: (g.activeSkill || {}).gemSlug, conjunto: +g.weaponSet || 0, suportes: (g.subSkills || []).map(s => s.gemSlug) })),
+      geral: nos(p.mainTree), c1: nos(p.set1Tree), c2: nos(p.set2Tree), c3: nos(p.set3Tree), atrib: Object.fromEntries((p.attributeNodes || []).map(a => [String(a.nodeSlug).replace('node-', ''), a.attribute])),
+      itens: Object.entries(v.equipment || {}).map(([k, e]) => [k, e && (e.uniqueItem || e.commonItem || {}).name, e && (e.uniqueItem || e.commonItem || {}).itemClassSlug]).filter(x => x[1]) }; });
+    return saida;
+  }
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode()) && saida.textos.length < 8000) { if (n.nodeType === 3) { if (n.parentElement && /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName)) continue; const t = n.textContent.trim(); if (t) saida.textos.push(t.slice(0, 300)); } else for (const a of ['alt', 'title', 'aria-label']) { const t = n.getAttribute(a); if (t) saida.textos.push(t.slice(0, 120)); } }
+  saida.links = [...document.querySelectorAll('a[href]')].map(a => a.href).slice(0, 600); return saida;
+})()`;
+
+const nomeDoPt = porEn => en => ({ en, pt: (porEn.get(en) || [en])[0] });
+const LETRA = { str: 'F', dex: 'D', int: 'I', strength: 'F', dexterity: 'D', intelligence: 'I' };
+
+function ordem(etapas, fim, classe) { // põe as bolinhas em ordem de pegar, sempre ligadas ao que já foi pego
+  const ini = (AR.inicios[classe] || {}).id, F = new Set(fim.geral), C = [null, new Set(fim.c1), new Set(fim.c2), new Set(fim.c3)], tem = new Set(ini ? [ini] : []), ct = [null, new Set(), new Set(), new Set()], seq = [], paradas = [];
+  const perto = (id, s) => !ini || (VIZ.get(id) || []).some(v => tem.has(v) || (s && s.has(v))), at = id => LETRA[String((fim.atrib || {})[id] || '').toLowerCase()] || '';
+  const rodar = lista => { let f = lista.filter(id => F.has(id) && !tem.has(id) && AR.nos[id]), ult = null; while (f.length) { let c = f.filter(id => perto(id)); if (!c.length) break; const p = (ult && c.find(id => (VIZ.get(ult) || []).includes(id))) || c[0]; tem.add(p); seq.push([p, 0, at(p)]); paradas.push([seq.length]); ult = p; f = f.filter(x => x !== p); } };
+  const conj = listas => { const fila = [1, 2, 3].map(k => { const o = [], tenho = new Set(ct[k]); let f = listas[k].filter(id => C[k].has(id) && !tenho.has(id) && !tem.has(id) && AR.nos[id]); while (f.length) { const c = f.find(id => (VIZ.get(id) || []).some(v => tem.has(v) || tenho.has(v))); if (!c) break; tenho.add(c); o.push(c); f = f.filter(x => x !== c); } return o; }); const n = Math.max(...fila.map(x => x.length)); for (let i = 0; i < n; i++) { const g = []; fila.forEach((l, j) => { if (l[i]) { ct[j + 1].add(l[i]); seq.push([l[i], j + 1, at(l[i])]); g.push(seq.length); } }); if (g.length) paradas.push(g); } };
+  for (const e of [...etapas, fim]) { rodar(e.geral); conj([null, e.c1, e.c2, e.c3]); }
+  const soltas = [...F].filter(id => !tem.has(id) && AR.nos[id]); for (const id of soltas) { seq.push([id, 0, at(id)]); paradas.push([seq.length]); }
+  return { base: ini ? [ini] : [], feitas: {}, seq, paradas, soltas: soltas.length };
+}
+const CLASSE_PT = { Ranger: 'Patrulheira', Huntress: 'Caçadora', Warrior: 'Guerreiro', Duelist: 'Duelista', Mercenary: 'Mercenário', Druid: 'Druida', Witch: 'Bruxa', Sorceress: 'Feiticeira', Shadow: 'Sombra', Monk: 'Monge' };
+
+function doGuia(p, qual, porEn) {
+  const N = nomeDoPt(porEn), i = qual == null || !p.etapas[qual] ? p.etapas.length - 1 : qual, fim = p.etapas[i], classe = Object.keys(AR.inicios).find(c => (p.classes || []).includes(c)) || '', asc = classe && AR.inicios[classe].asc.findIndex(a => (p.classes || []).includes(a));
+  const habilidades = fim.gemas.map(g => ({ g, en: gemaDe(g.nome) || gemaDe(g.slug) })).filter(x => x.en).map(({ g, en }) => ({ ...N(en), botao: '', conjunto: g.conjunto, suportes: g.suportes.map(gemaDe).filter(Boolean).map(N) }));
+  const ps = fim.geral.length ? ordem(p.etapas.slice(0, i), fim, classe) : null;
+  return { nome: p.nome || p.titulo, autor: p.autor, classe: CLASSE_PT[classe] || classe, codigoAscendencia: asc >= 0 && classe ? AR.inicios[classe].cod[asc] : '', habilidades, passivas: ps, etapas: p.etapas.map(e => e.titulo), etapa: i, texto: JSON.stringify(fim.gemas) + ' ' + fim.itens.map(x => x.join(' ')).join(' ') };
+}
+function doTexto(textos, porEn, nome) { // página comum: nome de habilidade seguido dos nomes dos reforços dela
+  const N = nomeDoPt(porEn), hs = []; let h = null; const nomes = Object.keys(GE), curto = t => t.length < 60 && gemaDe(t);
+  for (const t of textos) { const en = curto(t); if (!en) continue; if (GE[en][1] === 'support') { if (h && !h.suportes.some(s => s.en === en) && h.suportes.length < 5) h.suportes.push(N(en)); } else { h = hs.find(x => x.en === en); if (!h) hs.push(h = { ...N(en), botao: '', conjunto: 0, suportes: [] }); } }
+  const boas = hs.filter(x => x.suportes.length); return { nome, autor: '', habilidades: boas.length ? boas : hs.slice(0, 12), passivas: null, texto: textos.join(' ').slice(0, 40000), nomes: nomes.length };
+}
+function doPob(codigo, porEn) {
+  const b = Buffer.from(codigo.trim().replace(/-/g, '+').replace(/_/g, '/'), 'base64'); let x; try { x = zlib.inflateSync(b, { maxOutputLength: 3e7 }).toString('utf8'); } catch { throw new Error('O código do Path of Building não abriu. Copie de novo, inteiro.'); }
+  if (!/<PathOfBuilding/.test(x)) throw new Error('Este código não é do Path of Building.'); const N = nomeDoPt(porEn), atr = (t, k) => ((t.match(new RegExp(`\\b${k}="([^"]*)"`)) || [])[1] || '').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/&#39;/g, "'"), habilidades = [];
+  for (const s of x.match(/<Skill\b[\s\S]*?<\/Skill>/g) || []) { const gs = (s.match(/<Gem\b[^>]*>/g) || []).map(g => gemaDe(atr(g, 'nameSpec'))).filter(Boolean), a = gs.find(g => GE[g][1] !== 'support'); if (a && !habilidades.some(h => h.en === a)) habilidades.push({ ...N(a), botao: '', conjunto: 0, suportes: gs.filter(g => GE[g][1] === 'support').map(N) }); }
+  const bd = (x.match(/<Build\b[^>]*>/) || [''])[0], spec = (x.match(/<Spec\b[\s\S]*?(?:<\/Spec>|\/>)/g) || []).pop() || '', lista = s => s.split(',').map(Number).filter(n => AR.nos[n]), classe = atr(bd, 'className'), W = k => lista(((spec.match(new RegExp(`<WeaponSet${k}\\b[^>]*>`)) || [''])[0].match(/nodes="([^"]*)"/) || ['', ''])[1]);
+  const c1 = W(1), c2 = W(2), c3 = W(3), cs = new Set([...c1, ...c2, ...c3]), geral = lista(atr(spec, 'nodes')).filter(n => !cs.has(n)), fim = { geral, c1, c2, c3, atrib: {} };
+  return { nome: 'Build do Path of Building' + (atr(bd, 'ascendClassName') ? ': ' + atr(bd, 'ascendClassName') : ''), autor: '', classe: CLASSE_PT[classe] || classe, habilidades, passivas: geral.length ? ordem([], fim, classe) : null, texto: x.slice(0, 60000) };
+}
+
+function completar(r, link, modelo) { // junta as regras de item: aproveita as da build de exemplo quando o dano é físico
+  const t = (r.texto || '').toLowerCase(), c = p => (t.match(p) || []).length, fis = c(/physical|bleed|brutality|heft|impale|sword|mace|axe/g), mag = c(/spell|cast speed|wand|staff|energy shield/g), tipo = mag > fis ? 'magia' : 'ataque';
+  const ARMAS = [['two hand sword|two-hand-sword|two-handed sword|greatsword', 'Two Hand Sword', 'Espada de duas mãos', 'Two Hand Swords'], ['one hand sword|one-hand-sword', 'One Hand Sword', 'Espada de uma mão', 'One Hand Swords'], ['quarterstaff|warstaff', 'Warstaff', 'Bastão', 'Quarterstaves'], ['two hand mace|two-hand-mace', 'Two Hand Mace', 'Maça de duas mãos', 'Two Hand Maces'], ['one hand mace|one-hand-mace', 'One Hand Mace', 'Maça de uma mão', 'One Hand Maces'], ['two hand axe|two-hand-axe', 'Two Hand Axe', 'Machado de duas mãos', 'Two Hand Axes'], ['spear', 'Spear', 'Lança', 'Spears'], ['crossbow', 'Crossbow', 'Besta', 'Crossbows'], ['\\bbow\\b', 'Bow', 'Arco', 'Bows'], ['wand', 'Wand', 'Varinha', 'Wands'], ['\\bstaff\\b|staves', 'Staff', 'Cajado', 'Staves'], ['dagger', 'Dagger', 'Adaga', 'Daggers'], ['flail', 'Flail', 'Mangual', 'Flails']];
+  const arma = ARMAS.map(a => [c(new RegExp(a[0], 'g')), a]).sort((a, b) => b[0] - a[0])[0], eq = JSON.parse(JSON.stringify(modelo.equipamento)); delete eq.arma; const filtro = { ...modelo.filtro, armas: [], joias: [], patuas: [] };
+  if (tipo === 'ataque' && arma[0]) { const a = arma[1]; eq.arma = { titulo: a[2], classes: [a[1]], principal: 'dps_fisico', nota: 'Comparo pelo dano físico por segundo.' }; filtro.armas = [a[3]]; }
+  if (tipo === 'magia') { for (const k of ['anel', 'amuleto', 'luvas', 'elmo', 'peitoral', 'botas', 'cinto']) if (eq[k]) { const p = eq[k].pesos; delete p['Adds # to # Physical Damage to Attacks']; delete p['# to Level of all Melee Skills']; delete p['#% increased Attack Speed']; delete p['# to Accuracy Rating']; Object.assign(p, { '#% increased Cast Speed': 4, '#% increased Spell Damage': 1.6, '# to maximum Energy Shield': .8, '# to maximum Mana': .5, '# to Intelligence': .9 }); } delete eq.joia; }
+  const falta = []; if (!r.passivas) falta.push('A página não trouxe a árvore de passivas.'); if (!r.habilidades.length) falta.push('Não achei as habilidades.'); if (!eq.arma) falta.push('Não descobri a arma da build: espadas, arcos e afins ficam como NÃO SEI.'); falta.push('Os pesos dos atributos são os padrões do Onion.');
+  const { texto, nomes, ...b } = r; return { id: 'minha-' + slug(b.nome).slice(0, 50) + '-' + Date.now().toString(36), jogo: 'poe2', versao: 1, minha: true, ...b, links: { ...(b.links || {}), [/youtu/.test(link) ? 'video' : 'guia']: link, ...(r.guiaAchado ? { guia: r.guiaAchado } : {}) }, equipamento: eq, filtro, transicao: [], jogada: [], falta };
+}
+
+async function importar(entrada, { abrirPagina, buscar = fetch, porEn, modelo, etapa, fundo = 0 }) {
+  const e = String(entrada || '').trim(); if (!e) throw new Error('Copie um link antes de colar.');
+  if (/^\{/.test(e)) return completar(pl.importar(JSON.parse(e), porEn), '', modelo);
+  if (!/^https?:\/\//i.test(e)) { if (/^[A-Za-z0-9+/_=-]{200,}$/.test(e)) return completar(doPob(e, porEn), '', modelo); throw new Error('Isto não parece um link. Copie o endereço completo do guia ou do vídeo.'); }
+  const u = new URL(e), texto = async x => { const r = await buscar(x, { headers: { 'User-Agent': 'Mozilla/5.0 Onion' } }); if (!r.ok) throw new Error(`O site respondeu ${r.status}.`); return r.text(); };
+  if (/(^|\.)pobb\.in$/.test(u.hostname)) return completar(doPob(await texto('https://pobb.in' + u.pathname.replace(/\/raw$/, '') + '/raw'), porEn), e, modelo);
+  if (/(^|\.)pastebin\.com$/.test(u.hostname)) return completar(doPob(await texto('https://pastebin.com/raw/' + u.pathname.split('/').pop()), porEn), e, modelo);
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname)) {
+    if (fundo) throw new Error('O link do vídeo leva a outro vídeo. Copie o link do guia.'); const id = u.searchParams.get('v') || u.pathname.split('/').pop(), h = await texto('https://www.youtube.com/watch?v=' + id + '&hl=pt'), d = h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/), desc = d ? JSON.parse('"' + d[1] + '"') : '', tit = (h.match(/<title>(.*?)( - YouTube)?<\/title>/) || [])[1];
+    const links = [...new Set(desc.match(/https?:\/\/[^\s)>\]]+/g) || [])], boa = links.filter(l => /mobalytics\.gg|maxroll\.gg|pobb\.in|poe\.ninja|pastebin\.com|poe2db|poe-vault|game8/i.test(l)).sort((a, b) => /mobalytics/.test(b) - /mobalytics/.test(a));
+    for (const l of boa) { try { const r = await importar(l, { abrirPagina, buscar, porEn, modelo, etapa, fundo: 1 }); if (r.habilidades.length) { r.links = { ...r.links, video: e, guia: l }; return r; } } catch {} }
+    throw new Error(desc ? `O vídeo "${tit || id}" não traz um guia que eu consiga ler na descrição. Procure o guia da build (Mobalytics, Maxroll ou pobb.in) e cole o link dele.` : 'O YouTube não me entregou a descrição do vídeo. Cole o link do guia da build.');
+  }
+  const p = await abrirPagina(e, NA_PAGINA); if (p.etapas && p.etapas.length) return completar(doGuia(p, etapa, porEn), e, modelo);
+  const pob = (p.links || []).find(l => /pobb\.in\/\w+/.test(l)); if (pob) { try { return completar({ ...doPob(await texto(pob.replace(/\/raw$/, '') + '/raw'), porEn), nome: p.titulo }, e, modelo); } catch {} }
+  const r = doTexto(p.textos || [], porEn, p.titulo || u.hostname); if (!r.habilidades.length) throw new Error('Abri a página, mas não achei nomes de habilidades do Path of Exile 2 nela.'); return completar(r, e, modelo);
+}
+module.exports = { importar, doGuia, doPob, doTexto, ordem, gemaDe, NA_PAGINA };

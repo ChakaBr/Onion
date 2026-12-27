@@ -1,0 +1,24 @@
+// Desenha a árvore de passivas com a sequência da build. Usado no painel e no aviso por cima do jogo.
+window.Mapa = (() => {
+  let A = null; const COR = { 0: '#fff0c2', 1: '#ff7364', 2: '#63d68c', 3: '#74b8ff' }, ROM = { 1: 'I', 2: 'II', 3: 'III' };
+  async function carrega() { if (!A) { const r = await onion.acao('arvore'); A = r.ok; } return A; }
+  function limites(ids) { const p = ids.map(i => A.nos[i]).filter(Boolean); return { x0: Math.min(...p.map(n => n[0])), x1: Math.max(...p.map(n => n[0])), y0: Math.min(...p.map(n => n[1])), y1: Math.max(...p.map(n => n[1])) }; }
+  // op: { build, feitoAte, alvo: [números], centro: {x,y}, zoom, tudo }
+  function desenha(cv, op) {
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !A) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr); c.fillStyle = '#140d09'; c.fillRect(0, 0, W, H);
+    const P = op.build.passivas, seq = P.seq, num = new Map(seq.map((s, i) => [s[0] + '|' + s[1], i + 1])), tem = new Map(); for (const id of P.base) tem.set(id, 0); const f = P.feitas || {}; for (const id of f.geral || []) tem.set(id, 0); for (const k of [1, 2, 3]) for (const id of f[k] || []) tem.set(id, k); seq.slice(0, op.feitoAte).forEach(s => tem.set(s[0], s[1]));
+    const alvo = (op.alvo || []).map(n => seq[n - 1]).filter(Boolean); let z = op.zoom, cx = op.centro && op.centro.x, cy = op.centro && op.centro.y;
+    if (cx == null) { const ids = op.tudo ? seq.map(s => s[0]) : alvo.map(s => s[0]); if (!ids.length) return; const l = limites(ids); cx = (l.x0 + l.x1) / 2; cy = (l.y0 + l.y1) / 2; if (!z) z = Math.min(W / (l.x1 - l.x0 + (op.tudo ? 900 : 2100)), H / (l.y1 - l.y0 + (op.tudo ? 900 : 1500)), .34); } op.saiu && op.saiu({ x: cx, y: cy, zoom: z });
+    const X = n => (n[0] - cx) * z + W / 2, Y = n => (n[1] - cy) * z + H / 2, dentro = n => X(n) > -80 && X(n) < W + 80 && Y(n) > -80 && Y(n) < H + 80, futuro = new Map(seq.slice(op.feitoAte).map(s => [s[0], s[1]])), alvos = new Set(alvo.map(s => s[0]));
+    c.lineCap = 'round'; const liga = (a, b, cor, l) => { c.strokeStyle = cor; c.lineWidth = l; c.beginPath(); c.moveTo(X(a), Y(a)); c.lineTo(X(b), Y(b)); c.stroke(); };
+    const est = id => (tem.has(id) ? 2 : alvos.has(id) ? 3 : futuro.has(id) ? 1 : 0), cor = id => COR[tem.has(id) ? tem.get(id) : futuro.get(id) || 0]; const casa = (a, b) => { const k = i => (tem.has(i) ? tem.get(i) : futuro.get(i)); return !k(a) || !k(b) || k(a) === k(b); };
+    const fila = [[], [], []]; for (const [i, j] of A.lig) { const a = A.nos[i], b = A.nos[j]; if (!a || !b || !(dentro(a) || dentro(b)) || Math.hypot(a[0] - b[0], a[1] - b[1]) > 2600) continue; const e = Math.min(est(i), est(j)); fila[e >= 2 && est(i) === 2 && est(j) === 2 ? 2 : e >= 1 && casa(i, j) ? 1 : 0].push([a, b, i, j]); }
+    for (const [a, b] of fila[0]) liga(a, b, '#3a281a', Math.max(.6, 4 * z)); c.globalAlpha = .75; for (const [a, b, i, j] of fila[1]) liga(a, b, cor(est(i) === 2 ? j : i), Math.max(1.4, 11 * z)); c.globalAlpha = 1; for (const [a, b, i] of fila[2]) liga(a, b, cor(i), Math.max(1.8, 13 * z));
+    for (const id in A.nos) { const n = A.nos[id]; if (!dentro(n)) continue; const e = est(+id); if (e === 1 || e === 3) continue; const r = Math.max(e ? 2.4 : 1.1, (n[2] === 'notable' ? 34 : n[2] === 'key' ? 46 : 22) * z * (e ? 1.1 : .8)); c.fillStyle = e ? cor(+id) : '#5a4029'; c.beginPath(); c.arc(X(n), Y(n), r, 0, 7); c.fill(); }
+    const jaDes = new Set(), bola = (id, k, i) => { const n = A.nos[id]; if (!n || !dentro(n)) return; const al = (op.alvo || []).includes(i), r = al ? Math.max(15, Math.min(26, 74 * z)) : Math.max(4.5, Math.min(17, 58 * z)); if (al) { c.fillStyle = COR[k] + '33'; c.beginPath(); c.arc(X(n), Y(n), r * 1.9, 0, 7); c.fill(); c.fillStyle = COR[k] + '55'; c.beginPath(); c.arc(X(n), Y(n), r * 1.45, 0, 7); c.fill(); } c.fillStyle = COR[k]; c.strokeStyle = '#140d09'; c.lineWidth = 2; c.beginPath(); c.arc(X(n), Y(n), r, 0, 7); c.fill(); c.stroke(); if (r > 8) { c.fillStyle = '#1b110c'; c.font = `700 ${r * (i > 99 ? .82 : 1.02)}px Bricolage, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i, X(n), Y(n) + r * .06); } };
+    seq.forEach((s, i) => { if (i + 1 > op.feitoAte && !(op.alvo || []).includes(i + 1)) bola(s[0], s[1], i + 1); }); (op.alvo || []).forEach(i => { const s = seq[i - 1]; if (s) bola(s[0], s[1], i); });
+  }
+  const AT = { F: 'Força', D: 'Destreza', I: 'Inteligência' };
+  function descreve(p) { const n = A && A.nos[p.id]; return { cor: COR[p.conjunto], conj: p.conjunto ? 'Conjunto ' + p.conjunto : 'Vale nos 3 conjuntos', texto: p.atributo ? 'Escolha ' + AT[p.atributo] : n ? n[5].join('. ') || n[3] : '', nome: n && n[3] !== 'Attribute' ? n[3] : '' }; }
+  return { carrega, desenha, descreve, COR, ROM };
+})();

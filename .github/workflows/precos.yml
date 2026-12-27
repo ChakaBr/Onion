@@ -1,0 +1,17 @@
+name: Atualizar preços
+on:
+  schedule: [{ cron: '17 */2 * * *' }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [ferramentas/precos.js, .github/workflows/precos.yml]
+permissions:
+  contents: write
+jobs:
+  precos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/p && node ferramentas/precos.js /tmp/p/poe2.json
+      - run: |
+          cd /tmp/p && git init -q -b precos && git config user.name onion-robo && git config user.email onion-robo@users.noreply.github.com && git add -A && git commit -qm "Preços" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" precos

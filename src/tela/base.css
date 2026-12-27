@@ -1,0 +1,8 @@
+@font-face { font-family: Bricolage; src: url(fontes/bricolage.woff2); font-weight: 200 800; }
+@font-face { font-family: Atkinson; src: url(fontes/atkinson.woff2); font-weight: 200 800; }
+:root {
+  --casca: #1b110c; --casca2: #28190f; --casca3: #382314; --risco: #5c3a1f; --mel: #fabf52; --ambar: #d98524; --miolo: #fff0c2; --palha: #cfb48c;
+  --usa: #63d68c; --guarda: #74b8ff; --vender: #fabf52; --vende: #ff7364; --naosei: #b8a996; --c1: #ff7364; --c2: #63d68c; --c3: #74b8ff; --cg: #fff0c2;
+}
+* { box-sizing: border-box; margin: 0; } html, body { height: 100%; } body { font-family: Atkinson, 'Segoe UI', sans-serif; color: var(--miolo); }
+h1, h2, h3, .forte { font-family: Bricolage, 'Segoe UI', sans-serif; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
