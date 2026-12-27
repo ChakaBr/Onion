@@ -21,7 +21,7 @@ for (const x of nd(EE + 'pt/stats.ndjson').flatMap(l => l.stats || [l])) for (co
 }
 grava('atributos.json', at);
 // gemas em inglês -> código do jogo, tipo e atributos pedidos
-const g = {}; for (const x of JSON.parse(fs.readFileSync(AB + 'gems.json'))) if (!g[x.n]) g[x.n] = [x.i, x.k, x.a || [0, 0, 0]];
+const g = {}; for (const x of JSON.parse(fs.readFileSync(AB + 'gems.json'))) if (!g[x.n]) g[x.n] = [x.i, x.k, x.a || [0, 0, 0], x.w || ''];
 grava('gemas.json', g);
 // árvore: bolinhas [x, y, tipo, nome, código, textos] e ligações
 const t = JSON.parse(fs.readFileSync(AB + 'tree.json')), nos = {}, lig = [];

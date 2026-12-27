@@ -23,3 +23,4 @@ for (const idioma of fs.readdirSync(D)) for (const [n, [tipo, nome, at = {}, dps
   if (dps) assert.equal(Math.round(o.dpsFisico), dps);
   assert.ok(['usa', 'guarda', 'vender', 'vende', 'naosei'].includes(jogo.avaliar(o, ctx).veredito));
 });
+for (const idioma of fs.readdirSync(D)) test(idioma + ' tela de Habilidades não vira item', () => { for (const n of ['habilidades-1', 'habilidades-2']) { const r = jogo.lerTela(JSON.parse(fs.readFileSync(path.join(D, idioma, n + '.json')))); assert.equal(r.foco, null); assert.equal(r.tela, 'habilidades'); assert.ok(r.habilidades.length > 0); } });
