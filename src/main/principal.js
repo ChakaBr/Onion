@@ -24,7 +24,7 @@ async function olhar(origem) {
     if (!j.frente && !TESTE) return; // nunca lê outra janela que não seja o jogo
     if (j.minimizada || j.w < 300) return; janelaJogo = j; if (!cont && aviso.isVisible()) { aviso.webContents.send('limpa'); await new Promise(r => setTimeout(r, 45)); }
     const r = await ler(olho, atual.jogo, { x: j.x, y: j.y, w: j.w, h: j.h, ...(cont ? { seMudou: true } : {}) }); if (r.igual) return;
-    if (r.preta) { status.tela = 'exclusiva'; mostra({ tipo: 'recado', titulo: 'O jogo está em tela cheia exclusiva', texto: 'Nas opções de vídeo do jogo, troque o modo de tela para janela sem borda. Assim eu consigo ver e aparecer por cima.' }); return; } status.tela = 'ok';
+    if (r.preta) { status.tela = 'exclusiva'; mostra({ tipo: 'recado', titulo: 'O jogo está em tela cheia', texto: 'Nas opções de vídeo do jogo, troque o modo para "Tela cheia em janela". Assim eu consigo ver e aparecer por cima.' }); return; } status.tela = 'ok';
     trata(r, cont, origem);
   } catch (e) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não consegui ler agora', texto: e.message }); } finally { lendo = false; }
 }

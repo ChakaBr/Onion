@@ -25,7 +25,7 @@ Também dá para cadastrar **outros jogos** com itens: você diz quais atributos
 ## Como começar
 
 1. Baixe e abra o instalador. Ele ainda não tem assinatura paga, então o Windows pode avisar: clique em **Mais informações** e em **Executar assim mesmo**.
-2. No jogo, use o modo de tela **janela sem borda**.
+2. No jogo, em Opções de vídeo, use o modo **Tela cheia em janela** (o nome pode mudar um pouco).
 3. Escolha o botão. Com paletas (Elite Series 2), ligue uma delas à tecla **F8** no app Acessórios do Xbox. Sem paletas, escolha uma combinação em **Ajustes**.
 4. Passe uma vez pelo que você está usando, para o Onion ter com o que comparar.
 
