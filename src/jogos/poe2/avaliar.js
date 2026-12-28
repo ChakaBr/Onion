@@ -87,8 +87,12 @@ function equipamento(it, c, P, caro) {
   const b = c.build, eu = c.eu, regra = Object.entries(b.equipamento || {}).find(([, r]) => r.classes.includes(it.categoria)), at = chamaAtencao(it);
   const vender = extra => caro ? v('vender', extra || 'Vale mais do que o seu limite.', P({ comparar: extra && extra.comparar })) : at.p >= 3 ? v('vender', `Tem ${at.pq.slice(0, 2).join(' e ')}. Segure Y para ver o preço no jogo.`, P({})) : null;
   if (!regra) {
+    if (it.equipado && (it.categoria === 'Charm' || it.categoria === 'Flask')) return v('usa', 'É o que você está usando. Guardei para comparar com os próximos.', P({ salvar: true, lugar: it.lugar }));
     if (it.categoria === 'Charm') { const q = (b.filtro.patuas || []).some(x => c.base(x) === it.base); if (q) return v('guarda', 'Patuá que a build aproveita.', P({})); return vender() || v('naosei', 'O guia não diz qual patuá usar. Escolha pelo efeito.', P({})); }
-    if (it.categoria === 'Flask') return vender() || v('naosei', 'Ainda não comparo frascos.', P({}));
+    if (it.categoria === 'Flask') { // vida com vida, mana com mana
+      const meus = ((eu.equipado || {}).frasco || []).filter(u => !it.recupera || !u.recupera || u.recupera.de === it.recupera.de); if (!it.recupera) return vender() || v('naosei', 'Não li quanto este frasco recupera. Saia e volte ao item.'); if (!meus.length) return vender() || v('naosei', 'Passe uma vez pelo frasco que está em uso, para eu comparar.');
+      const n = nota(it, GERAL.frasco), u = nota(meus[0], GERAL.frasco), dif = u.total ? (n.total / u.total - 1) * 100 : 100, comparar = { novo: n.total, atual: u.total, dif, nome: meus[0].nome, unidade: 'pontos', partes: [] }, t = `Recupera ${num(it.recupera.n)} de ${it.recupera.de}${meus[0].recupera ? `, contra ${num(meus[0].recupera.n)}` : ''}.`; if (dif <= 3) return vender() || v('vende', t, P({ comparar })); return it.nivel && eu.nivel && it.nivel > eu.nivel ? v('guarda', `Só no nível ${it.nivel}. ${t}`, P({ comparar })) : v('usa', t, P({ comparar }));
+    }
     return vender() || (it.seguro ? v('vende', it.lugar === 'arma' || it.lugar === 'escudo' ? 'A build usa ' + (b.equipamento.arma ? b.equipamento.arma.titulo.toLowerCase() : 'outra arma') + '.' : 'A build não usa este tipo de item.', P({})) : v('naosei', 'Não li o item direito. Saia e volte ao item.'));
   }
   const [lugar, r] = regra, n = nota(it, r), usados = (eu.equipado || {})[lugar] || [];

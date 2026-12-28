@@ -7,11 +7,16 @@ const ehRequer = t => /[:;]/.test(t) && semelhanca(letras(t).slice(0, 6), 'reque
 const PE = /^(\W*\S{0,3}\s)?(equ[il]pad[oa0]\b|equ[il]pa\S{0,2}$|.*(resgatar|desequ[il]par|vender [il]t|rec[il]clar|[il]dent[il]f[il]car \d|comprar [il]t|pegar|largar|adicionar ao))/;
 const ehPe = t => { const c = chave(t); return c.length < 60 && (PE.test(c) || /^(\S{1,3} )?equ[il]par\b/.test(c) || semelhanca(c, 'equipado') > .8); };
 const LADO = ['prefixo', 'sufixo', 'implicito', 'unico', 'encantamento', 'criado', 'fraturado'], TIER = /^(t[\dilo]{1,2}|[ui1l]|cow?|tio)$/;
-const ehLado = t => { const c = letras(t); return c.length >= 3 && LADO.some(l => semelhanca(c, l) > .7 || (c.length < l.length && l.endsWith(c))); };
+const rotu = t => chave(t).replace(/0/g, 'o').replace(/1/g, 'i').replace(/[^a-z]+/g, '');
+const quaseLado = t => { const c = rotu(t); return !c.length || (c.length < 9 && LADO.some(l => semelhanca(c, l.slice(-Math.max(3, c.length))) > .49 || semelhanca(c, l.slice(0, Math.max(3, c.length))) > .49)); }; // rótulo cortado pela metade
+const ehLado = t => { const c = rotu(t); return c.length >= 3 && LADO.some(l => semelhanca(c, l) > .7 || (c.length < l.length && l.endsWith(c))); };
 
 // tira "Prefixo", "Sufixo" e "T6" das beiradas: são rótulos do modo de informações avançadas
 function semRotulos(l, cx, h) {
   let ws = l.ws.slice(), a = null, b = null; const vao = (p, q) => q.x - p.x - p.w;
+  // sobra na beirada, longe do texto: rótulo cortado, enfeite da moldura ou rótulo do vizinho
+  for (let i = 0; i < 2 && ws.length > 1; i++) if (meio(ws[0]) < cx - h * 5 && vao(ws[0], ws[1]) > h * 1.6 && !/\d.*\d/.test(ws[0].t) && quaseLado(ws[0].t)) { const w = ws.shift(); if (ehLado(w.t)) a = a || w; }
+  for (let i = 0; i < 3 && ws.length > 1; i++) { const w = ws.at(-1); if (meio(w) > cx + h * 5 && vao(ws.at(-2), w) > h * 1.1 && (ehLado(w.t) || (TIER.test(chave(w.t)) && i < 2 && ws.length > 2 && ehLado(l.ws.at(-1).t)))) ws.pop(); }
   while (ws.length && meio(ws[0]) < cx - h * 3 && ehLado(ws[0].t) && (ws.length === 1 || vao(ws[0], ws[1]) > h * .9 || ehLado(ws[1].t))) { const w = ws.shift(); a = a || w; }
   if (ws.length && meio(ws.at(-1)) > cx + h * 3 && TIER.test(chave(ws.at(-1).t)) && (ws.length === 1 || vao(ws.at(-2), ws.at(-1)) > h * 1.1)) b = ws.pop();
   return { ws, a, b };
@@ -35,6 +40,12 @@ function geometria(ls) {
   for (const p of u) { // até onde vai a casa de cada um: metade do caminho até o vizinho do lado
     p.x0 = p.cx - p.hw - p.h * 8; p.x1 = p.cx + p.hw + p.h * 8;
     for (const q of u) { if (q === p || q.topo > p.fim || q.fim < p.topo) continue; if (q.cx > p.cx + p.h * 4) p.x1 = Math.min(p.x1, Math.max(p.cx + p.hw, (p.cx + p.hw + q.cx - q.hw) / 2)); else if (q.cx < p.cx - p.h * 4) p.x0 = Math.max(p.x0, Math.min(p.cx - p.hw, (q.cx + q.hw + p.cx - p.hw) / 2)); }
+  }
+  // os rótulos "Prefixo", "Sufixo" ficam na beirada esquerda do quadro: marcam onde ele começa e onde o vizinho acaba
+  const rot = ls.flatMap(l => l.ws).filter(w => { const c = rotu(w.t); return c.length > 4 && LADO.some(k => semelhanca(c, k) > .7); });
+  for (const p of u) {
+    const m = rot.filter(w => w.y > p.topo && w.y < p.fim && w.x + w.w < p.cx - p.h * 3 && w.x > p.cx - p.hw - p.h * 14 && !u.some(q => q !== p && w.x < q.cx && w.x > q.cx - q.hw && w.y > q.topo && w.y < q.fim)), perto = m.filter(w => !u.some(q => q !== p && q.cx < p.cx && q.cx > w.x && w.y > q.topo && w.y < q.fim)); if (!perto.length) continue;
+    const e = Math.min(...perto.map(w => w.x)), d = Math.max(...perto.map(w => w.x + w.w)); p.x0 = e - p.h * .6; p.t0 = Math.min(d + p.h * .3, p.cx - p.hw); for (const q of u) if (q !== p && q.cx < p.cx - p.h * 4 && q.topo < p.fim && q.fim > p.topo) q.x1 = Math.max(q.cx + q.hw, Math.min(q.x1, e - p.h * .5));
   }
   return u;
 }

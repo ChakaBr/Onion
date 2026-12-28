@@ -15,7 +15,7 @@ const LUGAR = { 'Two Hand Sword': 'arma', 'One Hand Sword': 'arma', 'Two Hand Ax
 const BOTOES = /^(equipar|equipado|desequipar|resgatar do bau|bau|usar|comprar item|inspecionar|comparar|vender|largar|mostrar missao|gravar gema.*|desvincular.*|selecao de gemas|pegar)$/;
 
 const MIUDAS = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'a', 'o', 'em', 'com']);
-const bonito = t => t.toLocaleLowerCase('pt-BR').replace(/å/g, 'ã').replace(/ä/g, 'ã').replace(/ö/g, 'õ').split(/\s+/).map((p, i) => (i && MIUDAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1))).join(' ');
+const bonito = t => t.replace(/(^|\s)[^\p{L}\s]+(?=\s|$)/gu, ' ').trim().toLocaleLowerCase('pt-BR').replace(/å/g, 'ã').replace(/ä/g, 'ã').replace(/ö/g, 'õ').split(/\s+/).map((p, i) => (i && MIUDAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1))).join(' ');
 const semGrau = s => s.replace(/\s+[IVX1l|]+$/, '');
 const idx = {
   base: new Indice(ITENS.filter(i => i[2] === 'ITEM'), i => i[0]), unico: new Indice(ITENS.filter(i => i[2] === 'UNIQUE'), i => i[0]), gema: new Indice(ITENS.filter(i => i[2] === 'GEM'), i => i[0]),
@@ -45,7 +45,7 @@ function atributo(t) {
   if (q > n.length) return null;
   // "10%" lido como "1096": o sinal de porcento virou 96
   const pcs = [...pt.matchAll(/#(%?)/g)].map(x => x[1] === '%');
-  const valores = n.slice(0, Math.max(1, q)).map((x, i) => { let v = x.v; if (pcs[i] && !x.pc && /\d9[6G]$/.test(x.cru)) v = numero(x.cru.slice(0, -2)); return nega ? -v : v; });
+  const valores = n.slice(0, Math.max(1, q)).map((x, i) => { let v = x.v; if (pcs[i] && !x.pc && /\d9[6G]$/.test(x.cru)) v = numero(x.cru.slice(0, -2)); return nega ? -v : v; }); if (valores[0] === 0) return null;
   // "+22%" lido como "422%": o jogo sempre põe sinal nestes atributos, então um 4 na frente, sem sinal, é o +
   if (semSinal && /^#%? to /.test(en) && valores.length === 1) { const c = String(Math.abs(valores[0])), menor = parseFloat(c.slice(1)); if (c.length > 1 && (!faixa1.length || (menor >= faixa1[0] && menor <= faixa1[1]))) valores[0] = menor; }
   const x = Math.abs(valores[0]), torto = /\d\)|\(\d|\d-\d/.test(t.replace(/[({\[]\s*-?[\d.,]+\s*[—–-]\s*-?[\d.,]+\s*[)}\]]/g, '')), cabe = !torto && (!faixa1.length || (x >= Math.min(...faixa1.map(Math.abs)) && x <= Math.max(...faixa1.map(Math.abs))) || q > 1);
@@ -175,10 +175,11 @@ function funde(a, b, h) { const out = b.map(l => ({ l, p: peso(l) })); for (cons
 const quadro = (ls, p, borda = []) => { const x0 = Math.min(p.cx - p.hw, borda[0] != null && borda[0] > p.x0 - p.h * 2 ? borda[0] : 1e9), x1 = Math.max(p.cx + p.hw, borda[1] != null && borda[1] < p.x1 + p.h * 2 ? borda[1] : 0); return { linhas: ls, x: x0, y: p.topo, w: x1 - x0, h: p.fim - p.topo }; };
 // a linha perdeu o começo, o fim ou o número: ainda dá para saber qual é o atributo
 const PT = ATRIB.map(a => parecido(a[0].replace(/^[^\p{L}#\d+-]+/u, '').replace(/#/g, '')).replace(/%/g, ''));
+const PISTA = [[/encontrad|raridad/, '#% increased Rarity of Items found'], [/vidama/, '# to maximum Life'], [/manama/, '# to maximum Mana'], [/movimen/, '#% increased Movement Speed'], [/danodefog/, '#% to Fire Resistance'], [/danodefri/, '#% to Cold Resistance'], [/danodecao/, '#% to Chaos Resistance'], [/adanoel/, '#% to Lightning Resistance'], [/ementais$/, '#% to all Elemental Resistances']]; // última pista: um pedaço que só existe nesse atributo
 function qualAtributo(t) {
   const m = modelo(t).m.replace(/#/g, ''), k = parecido(m).replace(/[%+-]/g, ''); if (k.length < 8) return null; const f = idx.atrib.acha(m, .8); if (f) return f.item;
   let c = null; if (k.length > 11) for (let i = 0; i < PT.length; i++) { const q = PT[i]; if (q.length <= k.length || q.length > k.length * 2.2) continue; const n = Math.max(semelhanca(q.slice(-k.length), k), semelhanca(q.slice(0, k.length), k)) - (q.length - k.length) / 400; if (n > .86 && (!c || n > c.n)) c = { n, a: ATRIB[i] }; }
-  return c ? c.a : (idx.atrib.acha(m, .7) || {}).item || null;
+  if (c) return c.a; const g = idx.atrib.acha(m, .7); if (g) return g.item; const f2 = PISTA.find(([re]) => re.test(k)); return f2 ? ATRIB.find(a => a[1] === f2[1]) : null;
 }
 function falhas(it, ls) { // linhas de atributo que não viraram número: guarda qual é o atributo, para saber quanto a dúvida pesa
   return zona(ls).filter(l => colorida(l) && l.t.length > 9 && !it.atributos.some(a => Math.abs(a.y - l.y) < 4 || (a.y2 && l.y >= a.y - 3 && l.y <= a.y2 + 3))).map(l => { const a = qualAtributo(l.t); return { texto: l.t, en: a ? a[1] : null, pt: a ? a[0] : null, y: l.y }; });
@@ -201,15 +202,16 @@ async function refina(s, r, pede) {
 async function numero2(l, at, p, r, pede) {
   const m = at ? [at.pt, at.en] : qualAtributo(l.t); if (!m) return { ms: 0 }; const pt = m[0].replace(/^[^\p{L}#\d+-]+/u, ''), lados = [], dir = l.x + l.w, esq2 = 2 * p.cx - dir, dir2 = 2 * p.cx - l.x, h = p.h, tem = l.t.match(/[+-]?\d+(?:[.,]\d+)?(?:\(-?\d[\d.,]*-\d[\d.,]*\))?%?/g), inteira = semelhanca(parecido(modelo(l.t).m.replace(/#/g, '')).replace(/[%+-]/g, ''), parecido(pt.replace(/#/g, '')).replace(/[%+-]/g, '')) > .8;
   if (!at && tem && tem.length === 1 && pt.split('#').length === 2) { const t = pt.replace(/[+-]?#%?/, tem[0]), a = atributo(t); if (a && !a.duvida) return { t, ms: 0 }; } // o número foi lido, faltou o começo do nome
-  if (/^[+-]?#/.test(pt) && (esq2 < l.x - h || !inteira)) lados.push(['e', Math.max(p.x0, Math.min(esq2, l.x - h * 5) - h * 2.2), l.x + h * .1]); if (/#%?$/.test(pt) && (dir2 > dir + h || !inteira)) lados.push(['d', dir + h * .12, Math.min(p.x1, Math.max(dir2, dir + h * 5) + h * 3)]);
   // número lido pela metade ("+1 10-19", "20-2)"): relê só o pedaço dos algarismos
-  if (at && at.duvida) { const num = w => { const d = w.t.replace(/[^\d()%+-]/g, '').length; return d && d >= w.t.length * .5; }; for (let i = 0; i < l.ws.length; i++) if (num(l.ws[i])) { let j = i; while (j + 1 < l.ws.length && num(l.ws[j + 1]) && l.ws[j + 1].x - l.ws[j].x - l.ws[j].w < h * 3) j++; const de = l.ws[i - 1], ate = l.ws[j + 1]; lados.push(['s', de ? de.x + de.w + h * .1 : l.ws[i].x - h * 2, ate ? ate.x + h * .1 : l.ws[j].x + l.ws[j].w + h * 2.5, [i, j]]); i = j; } }
+  const num = w => { const d = w.t.replace(/[^\d()%+-]/g, '').length; return d && d >= w.t.length * .5; };
+  if (/^[+-]?#/.test(pt) && !num(l.ws[0]) && (esq2 < l.x - h || !inteira)) lados.push(['e', Math.max(p.t0 || p.x0, Math.min(esq2, l.x - h * 5) - h * 2.2), l.x + h * .1]); if (/#%?$/.test(pt) && !num(l.ws.at(-1)) && (dir2 > dir + h || !inteira)) lados.push(['d', dir + h * .12, Math.min(p.x1, Math.max(dir2, dir + h * 5) + h * 3)]);
+  if ((at && at.duvida) || (!at && l.ws.some(num))) { for (let i = 0; i < l.ws.length; i++) if (num(l.ws[i])) { let j = i; while (j + 1 < l.ws.length && num(l.ws[j + 1]) && l.ws[j + 1].x - l.ws[j].x - l.ws[j].w < h * 3) j++; const de = l.ws[i - 1], ate = l.ws[j + 1]; lados.push(['s', de ? de.x + de.w + h * .1 : l.ws[i].x - h * 2, ate ? ate.x + h * .1 : l.ws[j].x + l.ws[j].w + h * 2.5, [i, j]]); i = j; } }
   if (!lados.length) for (let i = 1; i < l.ws.length; i++) { const a = l.ws[i - 1], b = l.ws[i]; if (b.x - a.x - a.w > h * 1.6) lados.push(['m', a.x + a.w - h * .1, b.x + h * .1, i]); }
   let ms = 0; for (const [lado, x0, x1, i] of lados) {
     const c = { x: Math.max(0, Math.floor(x0)), y: Math.max(0, Math.floor(l.y + l.h / 2 - h * 1.05)) }; c.w = Math.min(r.W, Math.ceil(x1)) - c.x; c.h = Math.min(r.H, Math.ceil(l.y + l.h / 2 + h * 1.05)) - c.y; if (c.w < h || c.h < h) continue;
     const f = await pede({ cmd: 'pedaco', ...c }); if (f.erro || !f.cinza) continue; ms += f.ms || 0; const im = { w: c.w, h: c.h, g: new Uint8Array(Buffer.from(f.cinza, 'base64')) }, ds = DIG.le(im, l.y + l.h / 2 - c.y - h / 2, h);
     for (const d of ds) {
-      const k = DIG.confere(d.texto), puro = d === ds[0] && d.nota > .88 && d.texto.replace(/ /g, '').match(/^[+-]?\d{1,3}(?:[.,]\d{1,2})?%?$/); let n = k ? k.texto : puro ? puro[0] : null; if (!n) continue; if (lado === 'd') n = n.replace(/^[+-]/, '');
+      const k = DIG.confere(d.texto), puro = d === ds[0] && d.nota > .9 && d.texto.replace(/ /g, '').match(/^(?:[+-]\d{1,3}%?|\d{1,3}(?:[.,]\d{1,2})?%|\d[.,]\d{1,2})$/); if ((lado === 'e' && d.x + d.w < c.w - h * 2) || (lado === 'd' && d.x > h * 2)) continue; let n = k ? k.texto : puro ? puro[0] : null; if (!n) continue; if (lado === 'd') n = n.replace(/^[+-]/, '');
       const base = inteira || lado === 's' ? l.t : pt.replace(/#%?/, ' ').trim(), t = lado === 'e' ? n + ' ' + base : lado === 'd' ? base + ' ' + n : lado === 's' ? l.ws.map((w, j) => (j === i[0] ? n : j > i[0] && j <= i[1] ? '' : w.t)).filter(Boolean).join(' ') : l.ws.map((w, j) => (j === i ? n + ' ' : '') + w.t).join(' '), a = atributo(t); if (a && !a.duvida) return { t, ms };
     }
   }
