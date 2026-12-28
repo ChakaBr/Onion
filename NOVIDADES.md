@@ -24,3 +24,8 @@ Na tela
 - Só a barra de cima do quadro ganha cor. Os avisos estão menores, e há um tamanho Pequeno em Ajustes.
 - A marca some enquanto você anda e aparece quando você para. O tempo de espera fica em Ajustes.
 - A voz vem desligada. Para ligar, vá em Ajustes.
+
+No ícone do Onion
+
+- Botão direito: **Iniciar com o Windows** e **Apoiar o Onion**.
+- **Procurar versão nova** sempre responde: você está na mais nova, baixando (com a porcentagem), pronta ou não consegui conferir. Fica no topo de Ajustes.
