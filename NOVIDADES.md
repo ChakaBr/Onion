@@ -1,3 +1,15 @@
+**Correções na tela Habilidades, com as telas de quem joga.**
+
+- **Área Amplificada I** e as outras gemas que o guia pede no grau I ficam certas só pelo desenho, sem precisar passar o cursor.
+- O nome da gema ganhou uma segunda leitura, só na faixa do nome. Ele sumia quando o fundo do jogo atrapalhava.
+- **Aparar** mostra as gemas do guia, com o nível da gema bruta. Aparar e Golpe com Espadas aparecem mais de uma vez na lista, e isso apagava o que o Onion já sabia: não apaga mais.
+- Gema a mais, com as do guia já no lugar, fica **verde** e diz CERTO.
+- Quando o Onion ainda não sabe o grau da gema, mostra os níveis possíveis, como "I ou V".
+- **Capacidade de gema de reforço:** avisa quando Força, Destreza ou Inteligência estoura, até quanto chegar, e indica o próximo ponto de atributo. Ao gravar uma gema de reforço, avisa quando ela não cabe.
+- Reconhece a **Gema Espiritual Bruta** pelo nome que ela tem no jogo.
+
+Da versão 1.4.0:
+
 **O Onion lembra das gemas: passou o cursor uma vez, ele guarda.**
 
 Habilidades

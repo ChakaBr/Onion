@@ -102,6 +102,7 @@ function habilidade(it, c, P) {
     const o = vem(it.nome), nela = temNela(linha).filter(g => g.nome).map(g => { const vai = c.build.habilidades.filter(x => x.suportes.some(s => s.en === g.en || (g.semGrau && fam(s.pt) === fam(g.nome)))); const quer = vai.filter(x => ativa(x, c.eu) && x.suportes.some(s => (s.en === g.en || (g.semGrau && fam(s.pt) === fam(g.nome))) && !(c.eu.postas || {})[x.en + '|' + s.en])); return { pt: g.nome, en: g.en, n: cortes(g), extra: true, s: quer.length ? 'grau' : o ? 'tem' : 'fora', nota: quer.length ? 'leve para ' + C.lista(quer.map(x => x.pt)) : o ? 'pode ficar' : 'a build não usa' }; }), x = P({ gemas: nela });
     return o ? { ...v('guarda', junta(`${it.nome} ${o}.`, 'O guia não pede gemas nela.', nela.length && 'O que está nela:'), x), palavra: 'DEIXE ASSIM' } : naoE(junta('O guia não usa esta habilidade.', nela.length && 'O que está nela:'), x);
   }
+  if (h.antes && linha && !temNela(linha).length) return { ...v('guarda', `O guia só usa gemas nela ${h.quando.charAt(0).toLowerCase() + h.quando.slice(1)}. Não precisa pôr.`, P({})), palavra: 'DEIXE ASSIM' };
   const g = pede(h, linha, c); return v('usa', junta(h.conjunto && `Conjunto ${h.conjunto}.`, h.nota && h.nota + '.', h.quando && !(ativa(h, c.eu) && !h.nota) && h.quando + '.', h.semReforco && !h.suportes.length ? 'O guia não põe gema de reforço nela.' : contagem(g)), P({ onde: [h.en], gemas: g }));
 }
 function gema(it, c, P) {
