@@ -1,3 +1,44 @@
+**Builds de outras classes: arma, armadura e atributos saem do guia certo.**
+
+- Ao colar o guia de outra classe, o tipo de armadura, a arma e os atributos passam a vir da classe e das habilidades daquele guia. Na 1.3.0, a armadura vinha da build de exemplo.
+- Talismã do Druida, e varinha e cajado das builds de magia, agora são reconhecidos como arma da build.
+- Gema que não sai de gema bruta aparece marcada: **L** é de linhagem e cai pronta; **–** não dá para gravar na versão atual do jogo.
+
+Da versão 1.3.0:
+
+**Filtro do seu jeito, zoom nas duas imagens da árvore, e tudo pronto para qualquer build ou personagem.**
+
+Filtro de itens
+
+- Escolha o que procurar: arma, peças, **tipo de armadura** (só armadura, armadura e evasão e assim por diante) e atributos. O que a build não usa fica no chão, sem destaque.
+- Cada grupo tem cor, tamanho, som e feixe de luz próprios: item único, item bom da build, arma, armadura, acessório, gema e joia. Os sons do Onion tocam no painel antes de escolher.
+- As armas e armaduras fortes para o seu nível aparecem mais. As fracas aparecem menores e sem som.
+- Um botão só: **Ativar no jogo**. Mudou algo, ele vira **Atualizar no jogo**.
+
+Passivas
+
+- As duas imagens aceitam zoom e posição, no controle: LT e RT dão zoom, o analógico move.
+- **Mostrar no jogo** leva as imagens como você deixou. A da árvore inteira fica igual em todas as próximas paradas.
+- Se você já tem a árvore pela metade, diga até qual bolinha já pôs.
+
+Gemas
+
+- Níveis conferidos em duas fontes. Dez gemas estavam sem nível, entre elas **Impulso Dilacerante**, que é nível V.
+- A gema bruta só oferece o que ela pode criar. Até a versão 1.2.1, uma de nível 3 podia aparecer para uma gema que pede nível 5.
+- Gema de habilidade e de espírito bruta agora dizem qual habilidade da build falta ou sobe de nível.
+
+Outra build, outro personagem
+
+- O Onion lê o nome no canto do menu. Personagem conhecido: ele troca para a build certa sozinho. Personagem novo: ele pergunta qual é a build.
+- Trocou a build do mesmo personagem? Nível, equipamento e gemas vão junto.
+- Se o guia tiver uma gema que o Onion não conhece, ele avisa.
+
+Preços
+
+- Atualizam sozinhos. Se a tabela atrasar, o Onion busca direto em uma segunda fonte, o poe2scout. O Início mostra a hora e a fonte.
+
+Da versão 1.2.2:
+
 **As gemas agora mostram o nível da gema bruta.**
 
 - Antes do nome de cada gema aparece, em romano como no jogo, o nível da gema bruta que libera ela. Vale para as que você tem e para as que faltam, no jogo e no painel.

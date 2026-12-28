@@ -255,14 +255,16 @@ function lerTela(r, prontos) {
   const titulo = ls.filter(l => l.y < H * .13 && Math.abs(l.x + l.w / 2 - W / 2) < W * .06).map(l => chave(l.t));
   const tela = titulo.some(t => semelhanca(t, 'habilidades') > .8) ? 'habilidades' : titulo.some(t => semelhanca(t, 'passivas') > .8) ? 'passivas' : titulo.some(t => semelhanca(t, 'inventario') > .8) ? 'inventario' : r.mercado || MER.onde(ls, W, H) ? 'mercado' : '';
   const nv = ls.find(l => l.y < H * .08 && l.x < W * .2 && /^n[vuy]/i.test(l.t)), nivel = nv ? +(nv.t.match(/(\d+)\s*$/) || [])[1] || null : null;
-  if (tela === 'mercado' && !r.mercado) return { tela, nivel, W, H, linhas: ls.length, foco: null, equipados: [], itens: [], geo: [], buracos: 0, inspecao: false, lista: null, mercadoLista: MER.onde(ls, W, H) === 'lista' };
+  // o nome do personagem fica logo acima do nível
+  const nm = nv && ls.find(l => l !== nv && l.y < nv.y && l.y + l.h > nv.y - nv.h * 3 && Math.abs(l.x - nv.x) < nv.h * 4 && /^[\p{L}\d_]{3,24}$/u.test(l.t.replace(/^\W+|\W+$/gu, ''))), personagem = nm ? nm.t.replace(/^\W+|\W+$/gu, '') : null;
+  if (tela === 'mercado' && !r.mercado) return { tela, nivel, personagem, W, H, linhas: ls.length, foco: null, equipados: [], itens: [], geo: [], buracos: 0, inspecao: false, lista: null, mercadoLista: MER.onde(ls, W, H) === 'lista' };
   const util = ls.filter(l => l.y > H * .005 && l.y < H * .965), achados = gemas(util).slice(0, 1);
   const NV = /^\W*N[VUY][.:;,]/i, listaNv = ls.filter(l => NV.test(l.t) && l.x < W * .4 && l.y > H * .1), naLista = tela === 'habilidades' || listaNv.length > 2;
   // na tela de Habilidades, as linhas "NV.: 10 | PERFURAR" são a lista, não um item
   const geo = achados.length || naLista || tela === 'passivas' ? [] : P.geometria(util), dentro = q => geo.some(p => { const x = q.x + q.w / 2, y = q.y + q.h / 2; return x > p.x0 && x < p.x1 && y > p.topo - p.h * 2 && y < p.fim + p.h * 2; });
   if (prontos) achados.push(...prontos); else if (geo.length > 1) for (const p of geo) { const f = P.fileiras(r.linhas, p), i = montaItem(f.ls, p, f.borda); if (i) achados.push(i); }
   if (!achados.length || (!prontos && geo.length > 1) || prontos) for (const q of achados[0] && achados[0].tipo === 'gema' ? [] : quadros(naLista ? util.filter(l => !NV.test(l.t) && !(l.x < W * .39 && listaNv.length && l.x >= Math.min(...listaNv.map(n => n.x)) - 90)) : util)) { if (q.linhas.length < 2 || (geo.length > 1 && dentro(q))) continue; const i = item(q); if (i) achados.push(i); }
-  const lista = habilidades(ls), saida = { tela: tela || (listaNv.length > 2 ? 'habilidades' : ''), nivel, W, H, linhas: ls.length };
+  const lista = habilidades(ls), saida = { tela: tela || (listaNv.length > 2 ? 'habilidades' : ''), nivel, W, H, linhas: ls.length, personagem };
   if (saida.tela === 'habilidades') { saida.habilidades = lista; saida.releitura = [{ x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .26), h: Math.round(H * .66), escala: Math.min(4, 4400 / W) }]; }
   if (achados[0] && achados[0].tipo === 'gema' && saida.tela === 'habilidades') achados[0].encaixada = ls.some(l => l.y > H * .93 && /selecao de gemas|desequipar gemas|gerenciar encaixes/.test(chave(l.t)));
   // o item em foco é o que não está equipado; os equipados servem de comparação

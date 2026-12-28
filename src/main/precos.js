@@ -1,11 +1,15 @@
-// Preços: uma tarefa do GitHub baixa a tabela do poe.ninja e o Onion lê a cópia (é o que o poe.ninja pede).
-const fs = require('fs'), ENDERECO = 'https://raw.githubusercontent.com/ChakaBr/Onion/precos/poe2.json';
+// Preços: uma tarefa do GitHub baixa a tabela do poe.ninja e o Onion lê a cópia (é o que o poe.ninja pede). Se a cópia atrasar, o Onion busca sozinho no poe2scout.
+const fs = require('fs'), { poe2scout } = require('./reserva'), VELHA = 90 * 60e3, ENDERECO = 'https://raw.githubusercontent.com/ChakaBr/Onion/precos/poe2.json';
 class Precos {
-  constructor(arq, busca = (...a) => fetch(...a)) { this.arq = arq; this.busca = busca; this.d = null; try { this.d = JSON.parse(fs.readFileSync(arq)); } catch {} }
+  constructor(arq, busca = (...a) => fetch(...a), quem = 'Onion-PoE2 (contato: github.com/ChakaBr/Onion)') { this.arq = arq; this.busca = busca; this.quem = quem; this.d = null; try { this.d = JSON.parse(fs.readFileSync(arq)); } catch {} }
+  idade() { return this.d ? Date.now() - new Date(this.d.em) : Infinity; }
   async atualiza() {
-    if (this.ultima && Date.now() - this.ultima < 15 * 60e3) return; this.ultima = Date.now();
-    try { const r = await this.busca(ENDERECO); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json(); if (!d.itens) throw new Error('tabela vazia'); this.d = d; this.erro = null; fs.writeFileSync(this.arq, JSON.stringify(d)); } catch (e) { this.erro = e.message; }
+    if (this.ultima && Date.now() - this.ultima < 15 * 60e3) return; this.ultima = Date.now(); this.erro = null;
+    try { const r = await this.busca(ENDERECO); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json(); if (!d.itens) throw new Error('tabela vazia'); if (!this.d || new Date(d.em) > new Date(this.d.em)) this.guarda(d); } catch (e) { this.erro = e.message; }
+    if (this.idade() < VELHA) return; // a cópia atrasou: busca direto na segunda fonte, e o que ela não tem fica da tabela anterior
+    try { const n = await poe2scout(this.busca, this.quem), v = this.d && this.d.liga === n.liga ? this.d.itens : {}; this.guarda({ ...n, itens: { ...v, ...n.itens } }); this.erro = null; } catch (e) { this.erro = e.message; }
   }
+  guarda(d) { this.d = d; try { fs.writeFileSync(this.arq, JSON.stringify(d)); } catch {} }
   de(it) {
     if (!this.d) return null; const nomes = it.tipo === 'gemaBruta' ? [{ habilidade: 'Uncut Skill Gem', reforco: 'Uncut Support Gem', espirito: 'Uncut Spirit Gem' }[it.especie] + ` (Level ${it.nivel})`] : [it.en], p = this.d.itens[nomes[0]]; if (!p) return null;
     const q = it.quantidade || 1; return { exaltado: p[0], quantidade: q, anuncios: p[1], texto: this.escreve(p[0] * q, nomes[0]) + (Date.now() - new Date(this.d.em) > 24 * 36e5 ? ' (cotação antiga)' : ''), de: this.d.em };

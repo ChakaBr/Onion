@@ -1,0 +1,62 @@
+// Qualquer build, de qualquer classe, tem de funcionar inteira: níveis das gemas, pontos em ordem, filtro, respostas e troca de personagem.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
+const jogo = require('../src/jogos/poe2/jogo'), im = require('../src/main/importar'), F = require('../src/jogos/poe2/filtro'), contexto = require('../src/nucleo/contexto'), Estado = require('../src/main/estado'), Precos = require('../src/main/precos'), pix = require('../ferramentas/pix');
+const GE = require('../src/jogos/poe2/dados/gemas.json'), CORTE = require('../src/jogos/poe2/dados/cortes.json'), AR = require('../src/jogos/poe2/dados/arvore.json'), minha = require('../src/jogos/poe2/builds/poe2-sangramento-mestre-de-armas.json');
+const eu0 = () => ({ nivel: 47, equipado: {}, postas: {}, niveisGemas: {}, feitoAte: 0 }), ctx = (build, eu) => contexto({ jogo, build, eu, precos: null, limite: 0 }), bruta = (especie, nivel) => ({ tipo: 'gemaBruta', especie, nivel, nome: 'Gema Bruta', seguro: true });
+
+test('níveis das gemas: conferidos em duas fontes', () => {
+  for (const [n, v] of Object.entries({ 'Rending Dash': 5, 'Herald of Ash': 4, 'Herald of Ice': 4, 'Herald of Thunder': 4, 'Withering Presence': 4, 'Bone Shrapnel': 2, Crater: 2, 'Rage III': 5, Perforate: 5, 'Swift Affliction II': 3 })) if (CORTE[n] !== undefined || GE[n]) assert.equal(CORTE[n], v, n);
+  for (const h of minha.habilidades) for (const g of [h, ...h.suportes]) assert.ok(CORTE[g.en] > 0, 'sem nível: ' + g.en);
+});
+test('gema bruta nunca oferece o que pede nível maior', () => {
+  const eu = eu0(), c = ctx(minha, eu); for (let n = 1; n <= 20; n++) { for (const esp of ['reforco', 'habilidade', 'espirito']) { eu.niveisGemas = { Perforate: 5 }; const r = jogo.avaliar(bruta(esp, n), c); for (const g of r.gemas || []) assert.ok(CORTE[g.en] <= n, `nível ${n} ofereceu ${g.en}, que pede ${CORTE[g.en]}`); } }
+  const r3 = jogo.avaliar(bruta('reforco', 3), c); assert.ok(!(r3.gemas || []).some(g => /Rage III|Ancestral|Sturdy/.test(g.en))); const h5 = jogo.avaliar(bruta('habilidade', 5), c); assert.ok((h5.gemas || []).some(g => g.en === 'Rending Dash'), 'nível 5 cria Impulso Dilacerante');
+});
+
+// uma build de cada classe e ascendência, montada com habilidades e pontos de verdade da árvore
+const pob = (cls, asc, habs, nos) => zlib.deflateSync(`<PathOfBuilding2><Build className="${cls}" ascendClassName="${asc}"/><Skills>${habs.map(([a, s]) => `<Skill><Gem nameSpec="${a}"/>${s.map(x => `<Gem nameSpec="${x}"/>`).join('')}</Skill>`).join('')}</Skills><Tree><Spec nodes="${nos.join(',')}"></Spec></Tree></PathOfBuilding2>`).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+const viz = new Map(); for (const [a, b] of AR.lig) { for (const [x, y] of [[a, b], [b, a]]) { if (!viz.has(x)) viz.set(x, []); viz.get(x).push(y); } }
+const anda = (ini, n) => { const v = new Set([ini]), f = [ini]; while (f.length && v.size < n) { const x = f.shift(); for (const y of viz.get(x) || []) if (!v.has(y) && AR.nos[y]) { v.add(y); f.push(y); } } return [...v].slice(1); };
+const usaveis = Object.keys(GE).filter(n => /^(skill|spirit)$/.test(GE[n][1]) && CORTE[n]), sup = Object.keys(GE).filter(n => GE[n][1] === 'support' && CORTE[n]);
+for (const cls of Object.keys(AR.inicios)) test('build de ' + cls + ' funciona inteira', async () => {
+  const k = Object.keys(AR.inicios).indexOf(cls), habs = Array.from({ length: 7 }, (_, i) => [usaveis[(k * 29 + i * 13) % usaveis.length], Array.from({ length: 4 }, (_, j) => sup[(k * 53 + i * 17 + j * 7) % sup.length])]), nos = anda(AR.inicios[cls].id, 70);
+  const b = await im.importar(pob(cls, AR.inicios[cls].asc[0], habs, nos), { abrirPagina: () => null, porEn: jogo.porEn, modelo: minha }); assert.ok(b.classe, 'classe'); assert.ok(b.habilidades.length >= 6); assert.equal(b.passivas.seq.length, new Set(nos).size, 'todos os pontos'); assert.equal(b.passivas.soltas, 0, 'nenhum ponto solto');
+  const eu = eu0(), c = ctx(b, eu); for (const h of b.habilidades) for (const g of [h, ...h.suportes]) { assert.ok(g.pt, 'nome em português: ' + g.en); assert.ok(jogo.corte(g.en), 'nível: ' + g.en); }
+  assert.equal(jogo.faltam(c).length, b.habilidades.reduce((s, h) => s + h.suportes.length, 0)); for (const esp of ['habilidade', 'espirito', 'reforco']) for (const n of [1, 5, 12, 20]) { const r = jogo.avaliar(bruta(esp, n), c); assert.ok(r.palavra && r.motivo); assert.doesNotMatch(r.motivo, /Arauto Sangrento|Perfurar/); }
+  for (const x of jogo.precisa(c)) assert.ok(x.nivel > 0); const t = F.criar({}, b, eu, jogo.precisa(c)); assert.equal((t.match(/^Hide/gm) || []).length, 0); assert.ok(F.completa({}, b, eu).defesa.length); assert.doesNotMatch(t, /undefined|NaN/);
+});
+
+test('guia de outra classe não herda nada da build de exemplo', async () => {
+  const faz = (cls, asc, habs) => im.importar(pob(cls, asc, habs, anda(AR.inicios[cls].id, 40)), { abrirPagina: () => null, porEn: jogo.porEn, modelo: minha }), f = b => F.completa({}, b, { nivel: 30 });
+  const r = await faz('Ranger', 'Deadeye', [['Lightning Arrow', ['Lightning Attunement']], ['Ice Shot', ['Cold Attunement']], ['Barrage', []]]); assert.deepEqual(f(r).defesa, ['E']); assert.deepEqual(f(r).armas, ['Bows']); assert.equal(r.equipamento.arma.principal, 'dps_total'); assert.ok(f(r).atributos.includes('destreza') && f(r).atributos.includes('elemental') && !f(r).atributos.includes('corpo')); assert.ok(f(r).pecas.includes('aljava')); assert.ok(!r.equipamento.joia);
+  const s = await faz('Sorceress', 'Stormweaver', [['Spark', ['Lightning Penetration']], ['Fireball', []], ['Orb of Storms', []]]); assert.deepEqual(f(s).defesa, ['S']); assert.deepEqual(f(s).armas, ['Wands', 'Staves']); assert.ok(f(s).atributos.includes('feitico') && f(s).atributos.includes('conjurar') && f(s).atributos.includes('inteligencia') && !f(s).atributos.includes('fisico')); assert.ok(!r.falta.some(x => /arma da build/.test(x)));
+  const d = await faz('Druid', 'Oracle', [['Lunar Assault', []], ['Cross Slash', []], ['Pounce', []]]); assert.deepEqual(f(d).armas, ['Talismans']); const g = await faz('Warrior', 'Titan', [['Earthquake', []], ['Boneshatter', []], ['Rolling Slam', []]]); assert.deepEqual(f(g).defesa, ['A']); assert.equal(g.equipamento.arma.principal, 'dps_fisico');
+  for (const b of [r, s, d, g]) for (const q of Object.values(b.equipamento)) for (const k of Object.keys(q.pesos || {})) assert.ok(ATS.has(k), 'atributo que o jogo não tem: ' + k);
+});
+const ATS = new Set(require('../src/jogos/poe2/dados/atributos.json').map(a => a[1]));
+
+const partes = t => t.split(/^(?=(?:Show|Hide)\b)/m).filter(x => /^(Show|Hide) # Onion/.test(x));
+test('filtro: só usa classes que o jogo conhece', () => { const base = fs.readFileSync(path.join(__dirname, '../src/jogos/poe2/filtro/base.filter'), 'utf8'), ok = new Set((base.match(/^\s*#?\s*Class .*/gm) || []).flatMap(l => l.match(/"[^"]+"/g) || [])); for (const a of Object.keys(F.CLASSES)) assert.ok(ok.has(`"${a}"`), a); const t = F.criar({ armas: Object.keys(F.CLASSES), pecas: Object.keys(F.PECAS), defesa: Object.keys(F.DEFESAS), atributos: Object.keys(F.ATRIBUTOS) }, minha, { nivel: 80 }); for (const l of partes(t).join('').match(/^\tClass .*/gm)) for (const c of l.match(/"[^"]+"/g)) assert.ok(ok.has(c), 'classe desconhecida ' + c); });
+test('filtro: só armadura, sem marcar armadura com escudo de energia', () => {
+  const t = F.criar({}, minha, { nivel: 47 }), P = partes(t), pega = n => P.filter(x => x.includes(n)); assert.deepEqual(F.completa({}, minha, {}).defesa, ['A']); const forte = pega('peitoral forte')[0]; assert.match(forte, /BaseArmour >= 284/); assert.match(forte, /BaseEvasion 0/); assert.match(forte, /BaseEnergyShield 0/); assert.match(forte, /onion-tambor/);
+  assert.equal(pega('armadura de outro tipo').length, 5); assert.ok(pega('armadura de outro tipo').every(x => x.startsWith('Show') && !/Sound|PlayEffect|MinimapIcon/.test(x))); assert.match(P[0], /Rarity Unique/); assert.match(pega('arma forte')[0], /"Arming Longsword"/); assert.doesNotMatch(pega('arma forte')[0], /"Corroded Longsword"/);
+  const esconde = partes(F.criar({ outros: 'esconde' }, minha, { nivel: 47 })); assert.ok(esconde.some(x => x.startsWith('Hide # Onion: armadura de outro tipo')));
+});
+test('filtro: cor, tamanho e som de cada grupo, e valor estranho não entra', () => {
+  const t = partes(F.criar({ grupos: { unico: { cor: 'rosa', tam: 39, som: 'jogo7', feixe: false, cheio: true }, arma: { ligado: false }, bom: { cor: 'x"\nHide', tam: 999, som: '../a' } } }, minha, { nivel: 47 })); assert.match(t[0], /SetFontSize 39[\s\S]*255 80 185[\s\S]*PlayAlertSound 7 300/); assert.doesNotMatch(t[0], /PlayEffect/); assert.ok(!t.some(x => /# Onion: arma forte/.test(x))); const bom = t.find(x => /bom da build/.test(x)); assert.match(bom, /SetFontSize 45/); assert.match(bom, /onion-sino\.mp3/);
+  for (const s of Object.keys(F.SONS)) assert.ok(fs.existsSync(path.join(__dirname, `../src/tela/sons/onion-${s}.mp3`)), s);
+});
+test('filtro: gemas brutas que a build precisa agora', () => { const eu = eu0(); eu.niveisGemas = { Perforate: 9 }; const t = partes(F.criar({}, minha, eu, jogo.precisa(ctx(minha, eu)))); assert.ok(t.some(x => /falta na build: reforco/.test(x))); assert.ok(t.some(x => /falta na build: habilidade/.test(x))); });
+
+test('outra build no mesmo personagem leva nível, equipamento e gemas; outra pessoa começa do zero', () => {
+  const E = new Estado(fs.mkdtempSync(path.join(os.tmpdir(), 'onion-'))), A = { ...minha, id: 'a' }, B = { ...minha, id: 'b', jaFeitas: 0 }, a = E.eu(A); Object.assign(a, { nivel: 47, personagem: 'X', feitoAte: 12, equipado: { arma: [{ base: 'Khanda' }] }, postas: { 'Perforate|Heft': 1 }, niveisGemas: { Perforate: 9 } });
+  const b = E.eu(B); assert.equal(E.herda(a, b, A, B), true); assert.equal(b.nivel, 47); assert.equal(b.feitoAte, 12); assert.equal(b.equipado.arma[0].base, 'Khanda'); b.equipado.arma[0].base = 'Outra'; assert.equal(a.equipado.arma[0].base, 'Khanda'); assert.equal(E.herda(a, b, A, B), false); assert.equal(E.eu({ id: 'c' }).nivel, null);
+});
+test('nome do personagem sai do canto do menu', () => { const le = n => jogo.lerTela(JSON.parse(fs.readFileSync(path.join(__dirname, `leituras/pt-BR/${n}.json`)))); assert.equal(le('nome-novo').personagem, 'MagaDeTeste'); assert.equal(le('nome-velho').personagem, 'CavaleiroTeste'); assert.equal(le('passivas-1').personagem, null); });
+
+test('preços: cópia atrasada chama a segunda fonte, uma vez só', async () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'onion-')), 'p.json'), velho = { liga: 'L', em: new Date(Date.now() - 5 * 36e5).toISOString(), divino: 300, itens: { 'Divine Orb': [300, 9], 'Só no antigo': [7, 1] } }; let n = 0; const quem = [];
+  const busca = async (u, o) => { quem.push(o && o.headers && o.headers['User-Agent']); const j = x => ({ ok: true, json: async () => x }); if (/raw\.github/.test(u)) return j(velho); n++; if (/Leagues$/.test(u)) return j([{ Value: 'L', IsCurrent: true, DivinePrice: 350 }]); if (/Categories$/.test(u)) return j({ CurrencyCategories: [{ ApiId: 'currency' }], UniqueCategories: [] }); return j({ Pages: 1, Items: [{ Text: 'Divine Orb', CurrentPrice: 350, CurrentQuantity: 50 }, ...Array.from({ length: 60 }, (_, i) => ({ Text: 'Item ' + i, CurrentPrice: i + 1, CurrentQuantity: 2 }))] }); };
+  const p = new Precos(f, busca, 'Onion-PoE2/teste'); await p.atualiza(); assert.equal(p.d.fonte, 'poe2scout'); assert.equal(p.d.itens['Divine Orb'][0], 350); assert.equal(p.d.itens['Só no antigo'][0], 7); assert.equal(p.erro, null); assert.ok(quem.includes('Onion-PoE2/teste')); const antes = n; p.ultima = 0; await p.atualiza(); assert.equal(n, antes, 'não repete dentro do prazo'); assert.equal(new Precos(f).d.itens['Divine Orb'][0], 350, 'fica guardado');
+});
+test('Pix: cada valor com código próprio e só a chave aleatória', () => { const d = JSON.parse(fs.readFileSync(path.join(__dirname, '../recursos/doacao.json'))); for (const v of d.valores) { assert.equal(v.copiaECola, pix.copiaECola(v.valor)); assert.match(v.copiaECola, new RegExp(`540[45]?6?${String(v.valor)}\\.00|54\\d\\d${v.valor}\\.00`)); assert.equal(pix.crc16(v.copiaECola.slice(0, -4)), v.copiaECola.slice(-4)); assert.ok(fs.existsSync(path.join(__dirname, `../src/tela/pix/${v.valor}.png`))); } assert.match(d.pedido, /^https:\/\/github\.com\/ChakaBr\/Onion\/issues\/new\?/); });
