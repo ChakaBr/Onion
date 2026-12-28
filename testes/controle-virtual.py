@@ -1,8 +1,15 @@
 # Um controle de Xbox virtual para o teste no Windows. Lê uma linha por comando: "cruz direita 60", "analogico direita 300", "botao visao 80".
 import sys, time
 import vgamepad as vg
-P = vg.VX360Gamepad(); X = vg.XUSB_BUTTON
-P.update(); time.sleep(1); print("pronto", flush=True)
+X = vg.XUSB_BUTTON
+for i in range(8):  # na primeira vez o Windows ainda está instalando o driver do controle
+    try:
+        P = vg.VX360Gamepad(); P.update(); break
+    except RuntimeError as e:
+        print("tentando", i, e, file=sys.stderr, flush=True)
+        if i == 7: raise
+        time.sleep(6)
+time.sleep(1); print("pronto", flush=True)
 CRUZ = {"direita": X.XUSB_GAMEPAD_DPAD_RIGHT, "esquerda": X.XUSB_GAMEPAD_DPAD_LEFT, "cima": X.XUSB_GAMEPAD_DPAD_UP, "baixo": X.XUSB_GAMEPAD_DPAD_DOWN}
 BOT = {"visao": X.XUSB_GAMEPAD_BACK, "menu": X.XUSB_GAMEPAD_START, "a": X.XUSB_GAMEPAD_A, "b": X.XUSB_GAMEPAD_B, "rb": X.XUSB_GAMEPAD_RIGHT_SHOULDER, "lb": X.XUSB_GAMEPAD_LEFT_SHOULDER}
 for l in sys.stdin:
