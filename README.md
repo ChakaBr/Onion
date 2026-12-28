@@ -15,11 +15,12 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 - **O que buscar:** no item em uso, diz se ele ainda serve e o que procurar no próximo, com o valor certo para o seu nível.
 - **Hora de trocar:** avisa na cidade quando uma peça ficou fraca.
 - **Mercado de Trocas:** olha o item selecionado e diz COMPRE ou NÃO COMPRE, com o que você ganha e o que perde.
-- **Habilidades:** ao selecionar uma, mostra as gemas da build em ordem, com destaque nas que já estão nela. Reconhece as gemas encaixadas pelo desenho.
-- **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo, de perto e na árvore inteira, com o zoom que você escolher.
+- **Habilidades:** ao selecionar uma, mostra as gemas da build em ordem, com destaque nas que já estão nela. Reconhece as gemas encaixadas pelo desenho e guarda o que você já passou por cima.
+- **Escolher a gema:** ao gravar uma gema bruta, numera na tela o que liberar e o que subir de nível, na ordem da build.
+- **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo, de perto e na árvore inteira, com o zoom que você escolher. Em encaixe de joia, diz qual joia pôr.
 - **Filtro de itens:** você escolhe arma, tipo de armadura, atributos, cor, tamanho e som, e ativa no jogo com um botão. Por padrão nada some do chão.
 - **Vários personagens:** reconhece de quem é a tela pelo nome e usa a build certa.
-- **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building.
+- **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building. Carrega todas as habilidades de todas as etapas do guia, cada uma com as gemas dela.
 - **Planejador do jogo:** envia a build para o planejador que já vem no Path of Exile 2.
 - **Preços:** valor de orbes, gemas brutas e únicos, na moeda em que se anuncia, atualizado de hora em hora.
 

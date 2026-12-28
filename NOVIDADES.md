@@ -1,3 +1,34 @@
+**O Onion lembra das gemas: passou o cursor uma vez, ele guarda.**
+
+Habilidades
+
+- Cada encaixe tem memória própria. Depois de passar uma vez pela gema, o Onion sabe qual é, com o grau, mesmo se você fechar o programa. Ele só esquece quando você troca a gema.
+- Uma leitura ruim não apaga mais o que ele já sabia.
+- Muitas gemas são reconhecidas pelo desenho, sem precisar passar por cima: Área Amplificada, Profusão de Cargas, Hemocristais, Carga Perpétua e outras.
+
+- **Tela de escolher a gema:** ao gravar uma gema bruta, o Onion põe um número em cima de cada habilidade da build que dá para liberar ou subir de nível, na ordem, com a lista ao lado.
+- Quando sobra Espírito, ele avisa qual habilidade já dá para ligar.
+- Gema a mais em um encaixe, com as do guia já no lugar, agora diz **PODE FICAR**.
+
+Qualquer build
+
+- Ao colar um link, o Onion carrega **todas as habilidades de todas as etapas do guia, cada uma com as gemas dela**. As de outra etapa dizem de quando são, e as gemas de etapas anteriores aparecem como **POR ENQUANTO**, com o nome da que entra no lugar.
+- Se o guia não disser as gemas de alguma habilidade, a build mostra quais.
+- Quem já importou uma build: abra Builds e aperte **Carregar de novo do guia**.
+- A build de sangramento foi conferida de novo com o guia, habilidade por habilidade.
+
+Passivas
+
+- Encaixe de joia agora diz **qual joia pôr** e o que procurar nela, com uma segunda opção e a melhor que ele já viu com você. É uma conta do Onion com os atributos que a build usa.
+- O próximo ponto só aparece quando você entra no menu Passivas. A imagem volta sempre que você abre a árvore ou volta para a aba, e fica o dobro do tempo.
+
+Filtro
+
+- Os equipamentos que a build não usa ficam transparentes, como os frascos fracos. Dá para mudar fundo, letra, tamanho e força, ou esconder.
+- Esmeralda e Diamante ganham destaque junto com o Rubi na build de sangramento. Nas outras builds, as joias seguem a classe e o dano do guia.
+
+Da versão 1.3.1:
+
 **Builds de outras classes: arma, armadura e atributos saem do guia certo.**
 
 - Ao colar o guia de outra classe, o tipo de armadura, a arma e os atributos passam a vir da classe e das habilidades daquele guia. Na 1.3.0, a armadura vinha da build de exemplo.

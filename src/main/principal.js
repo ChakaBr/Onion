@@ -44,14 +44,21 @@ function trata(r, cont, origem) {
   const dele = atual.jogo.info.id === 'poe2' ? reconhece(r.personagem) : true; if (dele === 'trocou') return; const m = dele ? eu() : JSON.parse(JSON.stringify(eu())); if (dele) m.visto = Date.now(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel; if (!dele) { if (status.outro) return; r = { ...r, lista: null, equipados: [] }; }
   for (const q of r.equipados || []) guardaEquipado(q, r.equipados);
   if (r.lista && atual.jogo.sincroniza && atual.jogo.sincroniza(r, m, D().icones || (D().icones = []), atual.build)) E.salva();
+  if (r.tela === 'gravar') return escolheGema(r);
   if ((r.itens || []).length > 1 && atual.jogo.comparar) return compara(r);
   if (r.foco) {
     auto.tela = r.inspecao ? 'inspecao' : r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel && r.foco.en) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
-    if (r.foco.lugar === 'joia' && !r.foco.equipado) guardaJoia(r.foco, v); const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
+    if (r.foco.tipo === 'gemaBruta') sessao.bruta = { especie: r.foco.especie, nivel: r.foco.nivel, hora: Date.now() }; if (r.foco.lugar === 'joia' && !r.foco.equipado) guardaJoia(r.foco, v); const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
     return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
   }
   const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && r.tela !== 'passivas' && (!mudou || r.tela !== 'habilidades'))) return; /* a árvore mostra o próximo ponto toda vez que é aberta */ if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
   mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
+}
+// a tela de escolher a gema: marca o que liberar e o que subir de nível, na ordem da build
+function escolheGema(r) {
+  auto.tela = 'gravar'; if (!atual.build || !atual.jogo.escolheGema) return; const m = eu(), b = sessao.bruta && Date.now() - sessao.bruta.hora < 5 * 60e3 ? sessao.bruta : null, a = atual.jogo.escolheGema(r, ctx(), b); let mudou = false;
+  for (const o of r.opcoes) if (o.sobe && o.niveis && o.niveis[0] && b && o.niveis[0] < b.nivel && m.niveisGemas[o.en] !== o.niveis[0]) { m.niveisGemas[o.en] = o.niveis[0]; mudou = true; } if (mudou) E.salva();
+  mostra({ tipo: 'gravar', ...a });
 }
 // vários quadros abertos: cada um recebe a sua resposta, e o melhor para a build ganha destaque
 function compara(r) {
@@ -78,8 +85,8 @@ function guardaEquipado(f, juntos) {
 const corteDe = en => (atual.jogo.corte ? atual.jogo.corte(en) : '');
 function confereHabilidades(r) {
   const m = eu(), b = atual.build; if (!b) return; if (Date.now() - sessao.conferidaEm > 90e3) sessao.conferidas = {}; sessao.conferidaEm = Date.now(); const marcas = [];
-  for (const h of r.habilidades || []) { m.niveisGemas[h.en] = h.nivel; sessao.conferidas[h.en] = 1; const q = b.habilidades.find(x => x.en === h.en), falta = q ? q.suportes.filter(s => !m.postas[q.en + '|' + s.en]) : []; marcas.push({ x: h.x, y: h.y, w: h.w, h: h.h, nome: h.nome, certo: !!q, falta: falta.map(s => ({ pt: s.pt, n: corteDe(s.en) })), total: q ? q.suportes.length : 0 }); }
-  E.salva(); const faltam = b.habilidades.filter(x => !x.quando && !sessao.conferidas[x.en]).map(x => ({ pt: x.pt, n: corteDe(x.en) })); mostra({ tipo: 'habilidades', marcas, faltam });
+  for (const h of r.habilidades || []) { m.niveisGemas[h.en] = h.nivel; sessao.conferidas[h.en] = 1; const q = b.habilidades.find(x => x.en === h.en), falta = q && !q.antes ? q.suportes.filter(s => !m.postas[q.en + '|' + s.en]) : []; marcas.push({ x: h.x, y: h.y, w: h.w, h: h.h, nome: h.nome, certo: !!q, falta: falta.map(s => ({ pt: s.pt, n: corteDe(s.en) })), total: q ? q.suportes.length : 0 }); }
+  E.salva(); if (r.espirito != null) m.espirito = r.espirito; E.salva(); const ativa = atual.jogo.ativa || (x => !x.quando), dicas = m.espirito ? b.habilidades.filter(x => x.quando && !m.niveisGemas[x.en] && ativa(x, m)).map(x => `Você tem ${m.espirito} de Espírito livre: já dá para ligar ${x.pt}.`) : []; const faltam = b.habilidades.filter(x => ativa(x, m) && !sessao.conferidas[x.en]).map(x => ({ pt: x.pt, n: corteDe(x.en) })); mostra({ tipo: 'habilidades', marcas, faltam, dicas });
 }
 function proximas(n = 1) {
   const b = atual.build, m = eu(), p = b && b.passivas; if (!p) return { grupos: [], feito: 0, total: 0 }; const G = p.paradas.filter(g => g[g.length - 1] > m.feitoAte).slice(0, n + 2);
@@ -138,7 +145,7 @@ function alterna(pag) {
 }
 
 // ---------- o que o painel vê ----------
-const resumoBuild = b => ({ id: b.id, nome: b.nome, autor: b.autor || '', jogo: b.jogo, links: b.links || {}, minha: b.minha, habilidades: b.habilidades.length, passivas: b.passivas ? b.passivas.seq.length : 0, falta: b.falta || [], etapas: b.etapas || null, etapa: b.etapa });
+const resumoBuild = b => ({ id: b.id, nome: b.nome, autor: b.autor || '', jogo: b.jogo, links: b.links || {}, minha: b.minha, origem: !!b.origem, habilidades: b.habilidades.length, gemas: b.habilidades.reduce((s, h) => s + h.suportes.length, 0), passivas: b.passivas ? b.passivas.seq.length : 0, falta: b.falta || [], etapas: b.etapas || null, etapa: b.etapa });
 function visao() {
   const b = atual.build, m = eu(), j = atual.jogo; return { versao: app.getVersion(), status: { ...status, idiomas: olho.idiomas, preco: precos.d ? { liga: precos.d.liga, em: precos.d.em, fonte: precos.d.fonte || 'poe.ninja', divino: precos.d.divino, n: Object.keys(precos.d.itens).length } : null, precoErro: precos.erro || '' }, cfg: { ...D(), eu: undefined }, nomesBotao: { botao: D().botao ? nomeBotoes(D().botao) : '', botaoMenu: D().botaoMenu ? nomeBotoes(D().botaoMenu) : '' },
     jogo: j.info, jogos: [...jogos.embutidos(), ...Object.keys(D().jogos)].map(id => jogos.jogo(id, D().jogos).info), builds: builds.de(j.info.id).map(resumoBuild), build: b ? { ...b, arquivo: undefined } : null, cortes: b ? Object.fromEntries((b.habilidades || []).flatMap(h => [h, ...h.suportes]).map(g => [g.en, corteDe(g.en)])) : {}, origens: b && j.origem ? Object.fromEntries((b.habilidades || []).flatMap(h => h.suportes).filter(g => j.origem(g.en)).map(g => [g.en, j.origem(g.en)])) : {}, eu: m, proximas: proximas(2), faltam: b && j.faltam ? j.faltam(ctx()).slice(0, 12) : [], itens: sessao.itens.map(({ bruto, ...x }) => x), ...(u => ({ usando: u, trocas: trocas(u) }))(usando()), filtro: b && j.info.id === 'poe2' ? verFiltro() : null, mapa: (b && D().mapa[b.id]) || {}, outroPersonagem: status.outro || '' };
@@ -175,6 +182,7 @@ const ACOES = {
   mesmoPersonagem: () => { if (status.outro) { eu().personagem = status.outro; status.outro = ''; trocaNome.n = 0; E.salva(); manda(); } },
   copiaBuild: () => { const b = atual.build, nome = status.outro; if (!b || !nome) return; const s = builds.salva({ ...b, id: (b.id + '-' + nome.replace(/[^A-Za-z0-9]/g, '')).slice(0, 80), nome: `${b.nome} (${nome})`, minha: true, versao: 1, jaFeitas: 0 }); trocaBuild(s); manda(); return resumoBuild(s); }, zerar: () => { D().eu[atual.build.id] = { ...E.novo(atual.build), personagem: eu().personagem }; E.salva(); manda(); },
   mapa: v => { const b = atual.build, q = (o, ks) => (o && ks.every(k => Number.isFinite(o[k])) ? Object.fromEntries(ks.map(k => [k, o[k]])) : null); if (!b) return; D().mapa[b.id] = { toda: q(v.toda, ['x', 'y', 'w', 'h']), perto: q(v.perto, ['x', 'y', 'w', 'h', 'k']) }; E.salva(); },
+  renovaBuild: async id => { const b = builds.pega(id); return ACOES.trocarEtapa({ id, etapa: b && b.etapa }); },
   trocarEtapa: async ({ id, etapa }) => { const b = builds.pega(id); if (!b || !b.origem) throw new Error('Esta build não tem etapas para trocar.'); const n = await ACOES.importar({ texto: b.origem, etapa }); builds.apaga(id); manda(); return n; },
   usarJogo: id => { if (jogos.jogo(id, D().jogos)) { D().jogo = id; escolhe(); E.salva(); manda(); } }, apagarJogo: id => { delete D().jogos[id]; if (D().jogo === id) D().jogo = 'poe2'; escolhe(); E.salva(); manda(); },
   criarJogo: d => { const id = 'meu-' + String(d.nome || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').slice(0, 30); if (!d.nome || !(d.atributos || []).length) throw new Error('Escreva o nome do jogo e pelo menos um atributo.'); D().jogos[id] = { id, nome: String(d.nome).slice(0, 60), titulo: String(d.titulo || d.nome).slice(0, 80), processo: String(d.processo || '').slice(0, 80), continua: !!d.continua, idioma: 'pt-BR', equipado: d.equipado || 'Equipado', tipos: (d.tipos || []).slice(0, 40), atributos: d.atributos.slice(0, 80).map(a => ({ nome: String(a.nome).slice(0, 80), peso: +a.peso || 1 })) }; const b = { id: id + '-build', jogo: id, versao: 1, minha: true, nome: String(d.build || 'Minha build').slice(0, 80), autor: '', links: d.link ? { guia: String(d.link) } : {}, habilidades: [], equipamento: {}, filtro: {} }; builds.salva(b); D().jogo = id; D().build[id] = b.id; escolhe(); E.salva(); manda(); return id; },

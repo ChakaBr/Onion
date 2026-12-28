@@ -1,7 +1,7 @@
 // Entende uma foto do Path of Exile 2 em português: item, gema, lista de Habilidades ou árvore de Passivas.
 const { linhas, quadros } = require('../../nucleo/quadros');
 const { chave, parecido, semelhanca, Indice, numero } = require('../../nucleo/texto');
-const EN = require('./encaixes'), MER = require('./mercado'), P = require('./paineis'), DIG = require('../../nucleo/algarismos');
+const EN = require('./encaixes'), MER = require('./mercado'), P = require('./paineis'), DIG = require('../../nucleo/algarismos'), GR = require('./gravar');
 const ITENS = require('./dados/itens.json'), ATRIB = require('./dados/atributos.json');
 
 const CLASSES = { // como o jogo escreve a classe na janelinha -> categoria
@@ -142,7 +142,7 @@ function gemas(ls) {
     const sup = !!(semelhanca(parecido(corpo[0].t), parecido('reforço')) > .7 || (cat && req)), hab = !sup && t.slice(0, 7).some(x => /^n\S{2,4} \d{1,2}$/.test(x)) && t.slice(0, 9).some(x => /^(custo|requer|tempo de|dano de ataque|reserva)/.test(x));
     if (!sup && !hab) continue;
     const g = idx.gema.acha(l.t, .8); if (!g) { // habilidade que vem da arma, de um item ou da ascendência não está na lista de gemas: vale o nome escrito, na cor de gema e com o tipo logo abaixo
-      const nome = l.t.replace(/^[^\p{L}]+|[^\p{L}IVX]+$/gu, '').replace(/^\S{1,2} (?=\p{L}{3})/u, ''), tipo = corpo[0] && Math.abs(corpo[0].y - l.y - l.h) < l.h * 1.4 && chave(corpo[0].t).length < 26; if (nome.length < 4 || !tipo || /[:;]/.test(l.t) || !(l.c[2] > l.c[0] + 24 && l.c[1] > l.c[0] + 24)) continue;
+      const nome = l.t.replace(/^[^\p{L}]+|[^\p{L}IVX]+$/gu, '').replace(/^\S{1,2} (?=\p{L}{3})/u, ''), tipo = corpo[0] && Math.abs(corpo[0].y - l.y - l.h) < l.h * 1.4 && chave(corpo[0].t).length < 26 && !/^n\S{2,4} \d{1,2}$/.test(t[0]) /* nível logo abaixo: a linha é das categorias, não o nome */; if (nome.length < 4 || !tipo || /[:;]/.test(l.t) || !(l.c[2] > l.c[0] + 24 && l.c[1] > l.c[0] + 24)) continue;
       const nv0 = t.slice(0, 8).map(x => x.match(/^n\S{2,4} (\d{1,2})$/)).find(Boolean); soltas.push({ tipo: 'gema', nome: bonito(nome), en: null, suporte: sup, nivel: nv0 ? +nv0[1] : null, quadro: caixa([l, ...corpo]), seguro: true, solta: true }); continue; }
     // I, II e III mudam a gema: confere o grau à parte, porque a leitura confunde II com Il
     let it = g.item; const gr = l.t.trim().match(/\s([IVXl1|]{1,4})$/), nome = semGrau(it[0]);
@@ -254,6 +254,7 @@ function lerTela(r, prontos) {
   const ls = linhas(r.linhas), W = r.W, H = r.H;
   const titulo = ls.filter(l => l.y < H * .13 && Math.abs(l.x + l.w / 2 - W / 2) < W * .06).map(l => chave(l.t));
   const tela = titulo.some(t => semelhanca(t, 'habilidades') > .8) ? 'habilidades' : titulo.some(t => semelhanca(t, 'passivas') > .8) ? 'passivas' : titulo.some(t => semelhanca(t, 'inventario') > .8) ? 'inventario' : r.mercado || MER.onde(ls, W, H) ? 'mercado' : '';
+  if (GR.ehGravar(ls, W, H)) return { tela: 'gravar', nivel: null, personagem: null, W, H, linhas: ls.length, foco: null, equipados: [], itens: [], geo: [], buracos: 0, inspecao: false, lista: null, opcoes: GR.opcoes(ls, W, H, idx) };
   const nv = ls.find(l => l.y < H * .08 && l.x < W * .2 && /^n[vuy]/i.test(l.t)), nivel = nv ? +(nv.t.match(/(\d+)\s*$/) || [])[1] || null : null;
   // o nome do personagem fica logo acima do nível
   const nm = nv && ls.find(l => l !== nv && l.y < nv.y && l.y + l.h > nv.y - nv.h * 3 && Math.abs(l.x - nv.x) < nv.h * 4 && /^[\p{L}\d_]{3,24}$/u.test(l.t.replace(/^\W+|\W+$/gu, ''))), personagem = nm ? nm.t.replace(/^\W+|\W+$/gu, '') : null;
@@ -263,9 +264,9 @@ function lerTela(r, prontos) {
   // na tela de Habilidades, as linhas "NV.: 10 | PERFURAR" são a lista, não um item
   const geo = achados.length || naLista || tela === 'passivas' ? [] : P.geometria(util), dentro = q => geo.some(p => { const x = q.x + q.w / 2, y = q.y + q.h / 2; return x > p.x0 && x < p.x1 && y > p.topo - p.h * 2 && y < p.fim + p.h * 2; });
   if (prontos) achados.push(...prontos); else if (geo.length > 1) for (const p of geo) { const f = P.fileiras(r.linhas, p), i = montaItem(f.ls, p, f.borda); if (i) achados.push(i); }
-  if (!achados.length || (!prontos && geo.length > 1) || prontos) for (const q of achados[0] && achados[0].tipo === 'gema' ? [] : quadros(naLista ? util.filter(l => !NV.test(l.t) && !(l.x < W * .39 && listaNv.length && l.x >= Math.min(...listaNv.map(n => n.x)) - 90)) : util)) { if (q.linhas.length < 2 || (geo.length > 1 && dentro(q))) continue; const i = item(q); if (i) achados.push(i); }
+  if (!achados.length || (!prontos && geo.length > 1) || prontos) for (const q of achados[0] && achados[0].tipo === 'gema' ? [] : quadros(naLista ? util.filter(l => !NV.test(l.t) && !(l.x < W * .39 && listaNv.length && l.x >= Math.min(...listaNv.map(n => n.x)) - 90)) : util)) { if (q.linhas.length < 2 || (geo.length > 1 && dentro(q)) || q.linhas.some(l => /^(custo \d+ de mana|dano de ataque \d+$|tempo de conjuracao)/.test(chave(l.t).replace(/ ?%$/, '')))) continue; /* custo de mana é de gema, não de equipamento */ const i = item(q); if (i) achados.push(i); }
   const lista = habilidades(ls), saida = { tela: tela || (listaNv.length > 2 ? 'habilidades' : ''), nivel, W, H, linhas: ls.length, personagem };
-  if (saida.tela === 'habilidades') { saida.habilidades = lista; saida.releitura = [{ x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .26), h: Math.round(H * .66), escala: Math.min(4, 4400 / W) }]; }
+  if (saida.tela === 'habilidades') { const es = ls.filter(l => l.y < H * .25).map(l => chave(l.t).match(/(?:^| )(\d{1,3}|o) de esp.?r[il1]/)).find(Boolean); if (es) saida.espirito = es[1] === 'o' ? 0 : +es[1]; saida.habilidades = lista; saida.releitura = [{ x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .26), h: Math.round(H * .66), escala: Math.min(4, 4400 / W) }]; }
   if (achados[0] && achados[0].tipo === 'gema' && saida.tela === 'habilidades') achados[0].encaixada = ls.some(l => l.y > H * .93 && /selecao de gemas|desequipar gemas|gerenciar encaixes/.test(chave(l.t)));
   // o item em foco é o que não está equipado; os equipados servem de comparação
   const itens = achados.filter(a => a.quadro.linhas.length > 1).sort((a, b) => b.seguro - a.seguro || b.quadro.linhas.length - a.quadro.linhas.length);

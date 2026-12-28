@@ -5,12 +5,12 @@ const novo = () => ({ nivel: 46, equipado: {}, postas: {}, niveisGemas: {} }), c
 const A = (en, ...v) => ({ en, pt: jogo.pt(en), valores: v }), item = (lugar, categoria, nivel, atributos, x = {}) => ({ tipo: 'equipamento', lugar, categoria, nivel, atributos, raridade: 'raro', nome: 'Meu', base: 'Base', equipado: true, seguro: true, quadro: { x: 0, y: 0, w: 1, h: 1, linhas: [] }, ...x });
 // print: [palavra, trecho do motivo, linha da lista onde o cursor está, gemas esperadas na habilidade]
 const H = {
-  'h-brutalidade': ['CERTO', /Certa em Impulso Dilacerante/, ['Impulso Dilacerante', 1], { 'Brutalidade II': 'tem', 'Aprisionamento': 'tem', 'Atordoamento II': 'falta', 'Área Concentrada': 'fora' }],
-  'h-perfurar-2': ['USA', /Faltam 4 de 5/, null, { 'Aflição Rápida II': 'falta', 'Brutalidade II': 'talvez', 'Robustez': 'falta', 'Crescimento Ancestral': 'falta', 'Fúria III': 'falta', 'Crescente': 'fora' }],
-  'h-proeza-sel': ['USA', /Conjunto 1/, null, { Hemocristais: 'tem', 'Carga Perpétua': 'tem', 'Ataques Rápidos II': 'falta', 'Postura Defensiva': 'falta' }],
+  'h-brutalidade': ['CERTO', /Certa em Impulso Dilacerante/, ['Impulso Dilacerante', 1], { 'Brutalidade II': 'tem', 'Aprisionamento': 'tem', 'Atordoamento II': 'falta', 'Área Concentrada': 'talvez' }],
+  'h-perfurar-2': ['USA', /Faltam 4 de 5/, null, { 'Aflição Rápida II': 'falta', 'Brutalidade II': 'talvez', 'Robustez': 'falta', 'Crescimento Ancestral': 'falta', 'Fúria III': 'falta', 'Crescente': 'talvez' }],
+  'h-proeza-sel': ['USA', /Conjunto 1/, null, { Hemocristais: 'tem', 'Carga Perpétua': 'tem', 'Ataques Rápidos II': 'falta', 'Ferida Aberta II': 'falta', 'Fúria III': 'falta' }],
   'h-ataques-rapidos': ['NÃO É DA BUILD', /Golpe com Espada, que é o ataque comum/, ['Golpe com Espada', 0], {}],
-  'h-crescente': ['TROCA', /Em Perfurar, tire esta e ponha Aflição Rápida II/, ['Perfurar', 0], { 'Crescente I': 'fora' }],
-  'h-profusao-1-g': ['CERTO', /Certa em Engajar/, ['Engajar', 1], { 'Profusão de Cargas I': 'tem', 'Lâmina Empaladora I': 'talvez' }],
+  'h-crescente': ['POR ENQUANTO', /Em Perfurar, é da etapa Act 1 a Act 2 do guia\. Troque por Aflição Rápida II quando achar/, ['Perfurar', 0], { 'Crescente I': 'talvez' }],
+  'h-profusao-1-g': ['TROCA', /Em Engajar, tire esta e ponha Área Amplificada I/, ['Engajar', 1], { 'Profusão de Cargas I': 'fora', 'Lâmina Empaladora I': 'talvez' }],
   'h-sangue-arena': ['DEIXE ASSIM', /ascendência Mestre de Armas/, null, {}],
   'h-caminhante': ['DEIXE ASSIM', /botas Nascimento da Fúria/, null, {}],
 };
@@ -20,7 +20,7 @@ for (const idioma of fs.readdirSync(D)) for (const [n, [palavra, motivo, cursor,
 });
 test('a gema encaixada marca sozinha, e desmarca quando sai', async () => {
   const eu = novo(), ic = [], k = 'Rending Dash|Brutality II'; let s = await le('en-US', 'h-brutalidade'); jogo.sincroniza(s, eu, ic, build); assert.equal(eu.postas[k], 1); assert.equal(eu.postas['Rending Dash|Pin'], 1); assert.equal(eu.postas['Rending Dash|Stun II'], undefined);
-  s = await le('en-US', 'h-perfurar-2'); eu.postas['Perforate|Ferocity'] = 1; const antes = Object.keys(eu.postas).length; jogo.sincroniza(s, eu, ic, build); assert.ok(eu.postas[k], 'outra habilidade não mexe nesta'); assert.ok(Object.keys(eu.postas).length <= antes);
+  s = await le('en-US', 'h-perfurar-2'); eu.postas['Perforate|Ferocity'] = 1; const conta = () => Object.keys(eu.postas).filter(k => /^(Perforate|Rending Dash)/.test(k)).length, antes = conta(); jogo.sincroniza(s, eu, ic, build); assert.ok(eu.postas[k], 'outra habilidade não mexe nesta'); assert.ok(conta() <= antes);
 });
 test('depois de passar pela gema uma vez, o grau fica guardado', async () => { const eu = novo(), ic = []; jogo.sincroniza(await le('en-US', 'h-brutalidade'), eu, ic, build); const s = await le('en-US', 'h-crescente'); jogo.sincroniza(s, eu, ic, build); assert.ok(eu.encaixes['Rending Dash'].some(g => g.en === 'Brutality II')); });
 test('passou uma vez, não precisa passar de novo: Área Amplificada e Profusão de Cargas', async () => {
@@ -29,6 +29,18 @@ test('passou uma vez, não precisa passar de novo: Área Amplificada e Profusão
   // uma leitura ruim (gema borrada ou meio escondida) mostra "não conheço", mas não apaga o que já se sabia
   const suja = await le('pt-BR', 'h-avivamento'); for (const h of suja.lista) for (const e of h.encaixes) if (!e.vazio) { e.sig = Uint8Array.from(e.sig, (_, i) => (i * 7919) % 251); e.aqui = false; } suja.foco = null; jogo.sincroniza(suja, eu, ic, build); assert.ok(eu.encaixes['Herald of Blood'][0].nome === 'Área Amplificada I'); assert.equal(eu.postas['Herald of Blood|Magnified Area I'], 1);
   const depois = await ve('h-avivamento'); assert.ok(tem(depois, 'Arauto Sangrento', 'Área Amplificada I')); const volta = JSON.parse(JSON.stringify(eu)); const t = await le('pt-BR', 'h-avivamento'); jogo.sincroniza(t, volta, [], build); assert.ok(tem(t, 'Arauto Sangrento', 'Área Amplificada I'), 'continua depois de fechar o Onion');
+});
+test('tela de hoje: o que a versão antiga guardou é aproveitado, e nada se perde', async () => {
+  const p = R.abre(path.join(D, 'en-US', 'h-1130.passos.gz')), eu = novo(), ic = []; eu.encaixes = { 'Herald of Blood': [{ nome: 'Área Amplificada I', en: 'Magnified Area I' }, { nome: 'Aprisionamento', en: 'Pin' }, { nome: 'Atordoamento I', en: 'Stun I' }], 'Blood Rage': [{ nome: 'Velocidade de Recarga I', en: 'Cooldown Recovery I' }] };
+  for (let i = 0; i < 3; i++) { const s = await ler({ pede: async o => R.responde(p, o) }, jogo, { escala: 2 }); jogo.sincroniza(s, eu, ic, build); const nomes = h => s.lista.find(l => l.nome === h).gemas.map(g => g.nome); assert.deepEqual(nomes('Arauto Sangrento'), ['Área Amplificada I', 'Aprisionamento', 'Atordoamento I']); assert.equal(nomes('Fúria Sangrenta')[0], 'Velocidade de Recarga I'); assert.equal(nomes('Fúria Sangrenta')[1], 'Profusão de Cargas'); assert.deepEqual(nomes('Condutor de Lâmina'), ['Avivamento', 'Projeção Astral', 'Chão Alastrante']); }
+  for (const g of ['Magnified Area I', 'Pin', 'Stun I']) assert.equal(eu.postas['Herald of Blood|' + g], 1, g); assert.equal((await ler({ pede: async o => R.responde(p, o) }, jogo, { escala: 2 })).espirito, 30);
+});
+test('sem o nome da gema, não inventa um pelas categorias', async () => { const p = R.abre(path.join(D, 'en-US', 'h-1143.passos.gz')), s = await ler({ pede: async o => R.responde(p, o) }, jogo, { escala: 2 }); assert.ok(!s.foco || !/Espada/.test(s.foco.nome)); });
+test('toda habilidade da build diz as gemas dela, e a de mais tarde vale assim que o jogador tem', () => {
+  const A = require('../src/jogos/poe2/avaliar'); for (const h of build.habilidades) assert.ok(h.suportes.length || h.semReforco, h.pt + ' sem gemas'); for (const h of build.habilidades) for (const s of h.suportes) assert.ok(jogo.porEn.has(s.en) && jogo.pt, s.en);
+  const f = n => ({ tipo: 'gema', nome: 'Frenesi de Combate', en: 'Combat Frenzy', suporte: false, nivel: n, seguro: true, encaixada: true, linha: { gemas: [], encaixes: [] }, quadro: { linhas: [] } }), eu = novo(), v = jogo.avaliar(f(11), ctx(eu)); assert.deepEqual(v.gemas.map(g => g.pt), ['Profusão de Cargas II', 'Bombardeio Lunar']);
+  assert.ok(!A.faltam(ctx(eu)).some(s => s.em === 'Frenesi de Combate')); eu.niveisGemas = { 'Combat Frenzy': 11, 'Slicing Winds': 10 }; assert.equal(A.faltam(ctx(eu)).filter(s => s.em === 'Frenesi de Combate').length, 2); assert.ok(!A.faltam(ctx(eu)).some(s => s.em === 'Ventos Talhadores'), 'a de chefe final não entra na conta');
+  const b = { tipo: 'gemaBruta', especie: 'espirito', nivel: 11, nome: 'Gema Espiritual Bruta', quadro: { linhas: [] } }, e2 = { ...novo(), niveisGemas: { 'Herald of Blood': 11 } }; assert.equal(jogo.avaliar(b, ctx(e2)).veredito, 'guarda'); e2.espirito = 30; const r = jogo.avaliar(b, ctx(e2)); assert.equal(r.veredito, 'usa'); assert.match(r.motivo, /Frenesi de Combate/);
 });
 test('gema trocada por outra sai da memória, e a memória antiga (sem desenho) é aproveitada', async () => {
   const eu = novo(), ic = []; eu.encaixes = { 'Herald of Blood': [{ nome: 'Aprisionamento', en: 'Pin' }, { nome: 'Área Amplificada I', en: 'Magnified Area I' }] }; const s = await le('pt-BR', 'h-area-amplificada'); s.foco = null; for (const h of s.lista) for (const e of h.encaixes) e.aqui = false; jogo.sincroniza(s, eu, ic, build); assert.equal(s.lista.find(h => h.en === 'Herald of Blood').gemas[0].nome, 'Área Amplificada I');
@@ -59,4 +71,13 @@ test('gema fora da tela Habilidades: diz onde vai, ou que não é da build', () 
 test('cada gema da lista traz o nível da gema bruta em romano', async () => {
   const s = await le('pt-BR', 'h-perfurar-2'), eu = novo(); jogo.sincroniza(s, eu, [], build); const v = jogo.avaliar(s.foco, ctx(eu)), n = Object.fromEntries(v.gemas.map(g => [g.pt, g.n])); assert.equal(n['Aflição Rápida II'], 'III'); assert.equal(n['Brutalidade II'], 'II'); assert.equal(n['Robustez'], 'V'); assert.equal(n['Crescimento Ancestral'], 'V'); assert.equal(n['Fúria III'], 'V');
   for (const h of build.habilidades) for (const g of h.suportes) assert.ok(jogo.corte(g.en), g.pt); const b = nivel => jogo.avaliar({ tipo: 'gemaBruta', especie: 'reforco', nivel, categoria: 'UncutSupportGem' }, ctx(novo())); assert.deepEqual(b(4).gemas.map(g => g.pt), ['Ataques Rápidos II', 'Atordoamento II', 'Velocidade de Recarga II']); assert.ok(b(4).gemas.every(g => g.n === 'IV' && g.nota));
+});
+
+// tela de escolher a gema, depois de "Gravar Gema"
+for (const idioma of fs.readdirSync(D)) for (const n of fs.readdirSync(path.join(D, idioma)).filter(f => /^g-.*json$/.test(f))) test(`${idioma} ${n}: diz o que liberar e o que subir, na ordem`, () => {
+  const s = jogo.lerTela(JSON.parse(fs.readFileSync(path.join(D, idioma, n)))); assert.equal(s.tela, 'gravar'); assert.equal(s.foco, null); const nv = { Perforate: 11, "Gladiator's Prowess": /atual/.test(n) ? 11 : 10, 'Rending Dash': 10, Skewer: 10, 'Herald of Blood': /11/.test(n) ? 11 : 10, 'Blade Conduit': 10, 'Blood Rage': 10, Intimidate: 10, Engage: 10 }, eu = x => ({ ...novo(), niveisGemas: nv, ...x });
+  const espirito = /espirit/.test(n), bruta = { especie: espirito ? 'espirito' : 'habilidade', nivel: /10/.test(n) ? 10 : 11 }, de = (e, q) => jogo.escolheGema(s, ctx(e), q), a = de(eu(), bruta), pts = a.marcas.filter(m => m.n).map(m => m.pt);
+  if (espirito) { assert.deepEqual(pts, []); const c = de(eu({ espirito: 30 }), bruta); assert.deepEqual(c.marcas.map(m => [m.n, m.faz, m.pt]), [[1, 'liberar', 'Frenesi de Combate']]); return; }
+  assert.deepEqual(pts, [...(/atual/.test(n) ? [] : ['Proeza do Gladiador']), 'Impulso Dilacerante', 'Condutor de Lâmina', 'Fúria Sangrenta', 'Espeto', 'Engajar', 'Intimidação']); assert.ok(a.marcas.filter(m => m.n).every(m => m.faz === 'subir' && m.nota === 'do nível 10 para o 11')); const onde = a.marcas.find(m => m.pt === 'Impulso Dilacerante').onde; assert.ok(onde && Math.abs(onde.x + onde.w / 2 - 729 * s.W / 1456) < 8 * s.W / 1456 && Math.abs(onde.y - 345 * s.W / 1456) < 6 * s.W / 1456);
+  assert.equal(a.marcas.some(m => m.pt === 'Perfurar'), false, 'já está no nível'); if (/espada/.test(n)) assert.equal(a.marcas.find(m => m.pt === 'Ventos Talhadores').faz, 'depois'); assert.ok(!de(eu(), null).marcas.some(m => m.pt === 'Perfurar'), 'sem saber o nível, também não erra');
 });

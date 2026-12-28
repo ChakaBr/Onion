@@ -1,7 +1,7 @@
 {
  "id": "poe2-sangramento-mestre-de-armas",
  "jogo": "poe2",
- "versao": 2,
+ "versao": 3,
  "nome": "Sangramento Mestre de Armas",
  "autor": "P4wnyhof",
  "classe": "Duelista",
@@ -47,6 +47,33 @@
      "en": "Rage III",
      "pt": "Fúria III"
     }
+   ],
+   "outras": [
+    {
+     "en": "Rapid Attacks I",
+     "pt": "Ataques Rápidos I",
+     "etapa": "Act 1 a Act 3"
+    },
+    {
+     "en": "Crescendo I",
+     "pt": "Crescente I",
+     "etapa": "Act 1 a Act 2"
+    },
+    {
+     "en": "Deep Cuts I",
+     "pt": "Cortes Profundos I",
+     "etapa": "Act 3 a Act 4"
+    },
+    {
+     "en": "Rage II",
+     "pt": "Fúria II",
+     "etapa": "Act 3 a Act 5/6"
+    },
+    {
+     "en": "Rapid Attacks II",
+     "pt": "Ataques Rápidos II",
+     "etapa": "Act 4 a Act 5/6"
+    }
    ]
   },
   {
@@ -68,8 +95,12 @@
      "pt": "Ataques Rápidos II"
     },
     {
-     "en": "Defensive Stance",
-     "pt": "Postura Defensiva"
+     "en": "Open Wound II",
+     "pt": "Ferida Aberta II"
+    },
+    {
+     "en": "Rage III",
+     "pt": "Fúria III"
     }
    ]
   },
@@ -90,6 +121,46 @@
     {
      "en": "Stun II",
      "pt": "Atordoamento II"
+    }
+   ],
+   "outras": [
+    {
+     "en": "Concentrated Area",
+     "pt": "Área Concentrada",
+     "etapa": "Act 1 a Lvl 75"
+    },
+    {
+     "en": "Brutality I",
+     "pt": "Brutalidade I",
+     "etapa": "Act 1 a Act 2"
+    },
+    {
+     "en": "Cooldown Recovery I",
+     "pt": "Velocidade de Recarga I",
+     "etapa": "Act 3"
+    },
+    {
+     "en": "Cooldown Recovery II",
+     "pt": "Velocidade de Recarga II",
+     "etapa": "Act 4 a Act 5/6"
+    },
+    {
+     "en": "Magnified Area II",
+     "pt": "Área Amplificada II",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Culling Strike II",
+     "pt": "Golpe Aniquilador II",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Charge Profusion II",
+     "pt": "Profusão de Cargas II",
+     "etapa": "90 Update",
+     "depois": true
     }
    ]
   },
@@ -115,6 +186,20 @@
      "en": "Encroaching Ground",
      "pt": "Chão Alastrante"
     }
+   ],
+   "outras": [
+    {
+     "en": "Magnified Area II",
+     "pt": "Área Amplificada II",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Amplification",
+     "pt": "Amplificação",
+     "etapa": "90 Update",
+     "depois": true
+    }
    ]
   },
   {
@@ -130,6 +215,31 @@
     {
      "en": "Cooldown Recovery II",
      "pt": "Velocidade de Recarga II"
+    }
+   ],
+   "outras": [
+    {
+     "en": "Cooldown Recovery I",
+     "pt": "Velocidade de Recarga I",
+     "etapa": "Act 3 a Act 4"
+    },
+    {
+     "en": "Charge Profusion II",
+     "pt": "Profusão de Cargas II",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Lunar Bombardment",
+     "pt": "Bombardeio Lunar",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Mobility",
+     "pt": "Mobilidade",
+     "etapa": "90 Update",
+     "depois": true
     }
    ]
   },
@@ -151,6 +261,32 @@
      "en": "Pin",
      "pt": "Aprisionamento"
     }
+   ],
+   "outras": [
+    {
+     "en": "Magnified Area II",
+     "pt": "Área Amplificada II",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Stun II",
+     "pt": "Atordoamento II",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Breaking Pin",
+     "pt": "Fuga da Prisão",
+     "etapa": "90 Update",
+     "depois": true
+    },
+    {
+     "en": "Armour Explosion",
+     "pt": "Explosão de Armadura",
+     "etapa": "90 Update",
+     "depois": true
+    }
    ]
   },
   {
@@ -158,8 +294,13 @@
    "pt": "Espeto",
    "botao": "LT + A",
    "conjunto": 0,
-   "suportes": [],
-   "quando": "Abre o chefe"
+   "suportes": [
+    {
+     "en": "Impaling Blade I",
+     "pt": "Lâmina Empaladora I"
+    }
+   ],
+   "nota": "Abre o chefe"
   },
   {
    "en": "Engage",
@@ -168,12 +309,12 @@
    "conjunto": 0,
    "suportes": [
     {
-     "en": "Impaling Blade I",
-     "pt": "Lâmina Empaladora I"
+     "en": "Magnified Area I",
+     "pt": "Área Amplificada I"
     },
     {
-     "en": "Charge Profusion I",
-     "pt": "Profusão de Cargas I"
+     "en": "Impaling Blade I",
+     "pt": "Lâmina Empaladora I"
     }
    ]
   },
@@ -186,10 +327,6 @@
     {
      "en": "Tireless",
      "pt": "Incansável"
-    },
-    {
-     "en": "Second Wind I",
-     "pt": "Fôlego Renovado I"
     }
    ]
   },
@@ -198,8 +335,24 @@
    "pt": "Frenesi de Combate",
    "botao": "sempre ligado",
    "conjunto": 0,
-   "suportes": [],
-   "quando": "Quando tiver 30 de Espírito livre"
+   "suportes": [
+    {
+     "en": "Charge Profusion II",
+     "pt": "Profusão de Cargas II"
+    },
+    {
+     "en": "Lunar Bombardment",
+     "pt": "Bombardeio Lunar"
+    }
+   ],
+   "quando": "Quando tiver 30 de Espírito livre",
+   "outras": [
+    {
+     "en": "Charge Profusion I",
+     "pt": "Profusão de Cargas I",
+     "etapa": "Act 3 a Lvl 75"
+    }
+   ]
   },
   {
    "en": "Sandblast",
@@ -216,12 +369,16 @@
      "pt": "Areias Erodidas"
     },
     {
-     "en": "Blood Reave",
-     "pt": "Devastação de Sangue"
+     "en": "Pin",
+     "pt": "Aprisionamento"
     },
     {
      "en": "Haemocrystals",
      "pt": "Hemocristais"
+    },
+    {
+     "en": "Blood Reave",
+     "pt": "Devastação de Sangue"
     }
    ],
    "quando": "Mais tarde"
@@ -247,9 +404,150 @@
     {
      "en": "Blazing Critical",
      "pt": "Crítico Fulgente"
+    },
+    {
+     "en": "Heft",
+     "pt": "Robustez"
     }
    ],
-   "quando": "Só para chefe final"
+   "quando": "Só para chefe final",
+   "reserva": true
+  },
+  {
+   "en": "Berserk",
+   "pt": "Loucura Furiosa",
+   "botao": "sempre ligado",
+   "conjunto": 0,
+   "quando": "Do Ato 5 em diante, com Espírito livre",
+   "suportes": [],
+   "semReforco": true
+  },
+  {
+   "en": "Bloodied Blade",
+   "pt": "Lâmina Ensanguentada",
+   "botao": "",
+   "conjunto": 0,
+   "suportes": [
+    {
+     "en": "Brutality II",
+     "pt": "Brutalidade II"
+    },
+    {
+     "en": "Haemocrystals",
+     "pt": "Hemocristais"
+    },
+    {
+     "en": "Rapid Attacks II",
+     "pt": "Ataques Rápidos II"
+    }
+   ],
+   "antes": true,
+   "quando": "Nas etapas Act 1 a Lvl 75",
+   "outras": [
+    {
+     "en": "Rage I",
+     "pt": "Fúria I",
+     "etapa": "Act 1"
+    },
+    {
+     "en": "Open Wound",
+     "pt": "Ferida Aberta",
+     "etapa": "Act 1, Act 4"
+    },
+    {
+     "en": "Brutality I",
+     "pt": "Brutalidade I",
+     "etapa": "Act 2"
+    },
+    {
+     "en": "Deep Cuts II",
+     "pt": "Cortes Profundos II",
+     "etapa": "Act 5/6"
+    }
+   ],
+   "etapa": "Act 1 a Lvl 75"
+  },
+  {
+   "en": "Beetle Swarm",
+   "pt": "Beetle Swarm",
+   "botao": "",
+   "conjunto": 0,
+   "suportes": [
+    {
+     "en": "Cooldown Recovery II",
+     "pt": "Velocidade de Recarga II"
+    },
+    {
+     "en": "Armour Demolisher II",
+     "pt": "Demolir Armadura II"
+    },
+    {
+     "en": "Concentrated Area",
+     "pt": "Área Concentrada"
+    }
+   ],
+   "antes": true,
+   "quando": "Na etapa Lvl 75",
+   "fixa": true,
+   "etapa": "Lvl 75"
+  },
+  {
+   "en": "Eviscerate",
+   "pt": "Eviscerar",
+   "botao": "",
+   "conjunto": 0,
+   "suportes": [
+    {
+     "en": "Heft",
+     "pt": "Robustez"
+    },
+    {
+     "en": "Perpetual Charge",
+     "pt": "Carga Perpétua"
+    },
+    {
+     "en": "Close Combat I",
+     "pt": "Combate Corpo a Corpo I"
+    }
+   ],
+   "antes": true,
+   "quando": "Nas etapas Act 4 a Act 5/6",
+   "etapa": "Act 4 a Act 5/6"
+  },
+  {
+   "en": "Echoing Strikes",
+   "pt": "Golpes Ecoantes",
+   "botao": "",
+   "conjunto": 0,
+   "suportes": [
+    {
+     "en": "Cooldown Recovery I",
+     "pt": "Velocidade de Recarga I"
+    }
+   ],
+   "antes": true,
+   "quando": "Na etapa Act 3",
+   "etapa": "Act 3"
+  },
+  {
+   "en": "Parry",
+   "pt": "Aparar",
+   "botao": "",
+   "conjunto": 0,
+   "suportes": [
+    {
+     "en": "Shattering Parry",
+     "pt": "Aparo Estilhaçante"
+    },
+    {
+     "en": "Armour Demolisher I",
+     "pt": "Demolir Armadura I"
+    }
+   ],
+   "antes": true,
+   "quando": "Nas etapas Act 1 a Act 2",
+   "fixa": true,
+   "etapa": "Act 1 a Act 2"
   }
  ],
  "transicao": [
@@ -264,6 +562,12 @@
    "pt": "Velocidade de Recarga I",
    "para": "Fúria Sangrenta",
    "ate": "Velocidade de Recarga II"
+  },
+  {
+   "en": "Charge Profusion I",
+   "pt": "Profusão de Cargas I",
+   "para": "Frenesi de Combate",
+   "ate": "Profusão de Cargas II"
   }
  ],
  "equipamento": {
@@ -488,9 +792,6 @@
    31903
   ],
   "feitas": {
-   "geral": [
-    37612
-   ],
    "1": [
     62640,
     38501,
@@ -523,6 +824,9 @@
     58815,
     29997,
     30636
+   ],
+   "geral": [
+    37612
    ]
   },
   "seq": [
@@ -1267,8 +1571,23 @@
   "armas": [
    "Two Hand Swords"
   ],
-  "defesa": ["A"],
-  "atributos": ["fisico", "velocidade", "corpo", "vida", "fogo", "frio", "raio", "caosres", "todasres", "forca", "destreza", "movimento"],
+  "defesa": [
+   "A"
+  ],
+  "atributos": [
+   "fisico",
+   "velocidade",
+   "corpo",
+   "vida",
+   "fogo",
+   "frio",
+   "raio",
+   "caosres",
+   "todasres",
+   "forca",
+   "destreza",
+   "movimento"
+  ],
   "gemaHabilidade": 9,
   "gemaEspirito": 8,
   "gemaReforco": 3,

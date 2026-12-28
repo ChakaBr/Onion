@@ -54,7 +54,7 @@ function avaliar(it, c) {
 
 function bruta(it, c, P) {
   const b = c.build, n = it.nivel || 0, f = b.filtro || {}; if (!n) return v('naosei', 'Não li o nível da gema bruta.');
-  const nvs = c.eu.niveisGemas || {}, tipo = it.especie === 'espirito' ? 'spirit' : 'skill', minhas = b.habilidades.filter(h => !h.quando && (GEMAS[h.en] || [])[1] === tipo);
+  const nvs = c.eu.niveisGemas || {}, tipo = it.especie === 'espirito' ? 'spirit' : 'skill', minhas = b.habilidades.filter(h => ativa(h, c.eu) && (GEMAS[h.en] || [])[1] === tipo);
   if (it.especie === 'habilidade' || it.especie === 'espirito') {
     // a gema bruta cria uma habilidade que falta, ou sobe o nível de uma que já existe
     const visto = Object.keys(nvs).length, cria = visto ? minhas.filter(h => !nvs[h.en] && CORTE[h.en] && CORTE[h.en] <= n) : [], sobe = minhas.filter(h => nvs[h.en] && nvs[h.en] < n), g = l => l.map(h => ({ pt: h.pt, en: h.en, n: corte(h.en), s: 'falta', nota: nvs[h.en] ? `do nível ${nvs[h.en]} para o ${n}` : 'você ainda não tem' }));
@@ -69,7 +69,9 @@ function bruta(it, c, P) {
   }
   return v('naosei', 'Não reconheci o tipo desta gema bruta.');
 }
-const faltam = c => c.build.habilidades.filter(h => !h.quando).flatMap(h => h.suportes.filter(s => !(c.eu.postas || {})[h.en + '|' + s.en]).map(s => ({ ...s, n: corte(s.en), em: h.pt })));
+// "quando" é habilidade de mais tarde. Passa a valer quando o jogador já tem a gema, ou quando sobra o Espírito que ela pede
+function ativa(h, eu = {}) { if (!h.quando) return true; if (h.antes || h.reserva) return false; if ((eu.niveisGemas || {})[h.en]) return true; const m = /(\d+) de Espírito/.exec(h.quando); return !!m && (eu.espirito || 0) >= +m[1]; }
+const faltam = c => c.build.habilidades.filter(h => ativa(h, c.eu)).flatMap(h => h.suportes.filter(s => !(c.eu.postas || {})[h.en + '|' + s.en]).map(s => ({ ...s, n: corte(s.en), em: h.pt })));
 
 // habilidades que não são gema: de onde elas vêm
 const VEM = [[/^sangue da arena/, 'vem da ascendência Mestre de Armas e fica sempre ligada'], [/^aparar/, 'já vem com a arma'], [/^golpe com espadas?/, 'é o ataque comum da espada'], [/^caminhante das chamas/, 'vem das botas Nascimento da Fúria']], vem = n => (VEM.find(([re]) => re.test(chave(n))) || [])[1];
@@ -80,10 +82,12 @@ function pede(h, linha, c, atual) {
     const talvez = nela.find(g => g.semGrau && fam(g.nome) === fam(s.pt)), irma = nela.find(g => g.nome && !g.semGrau && g.en !== s.en && fam(g.nome) === fam(s.pt)), tem = nela.some(g => !g.semGrau && g.en === s.en) || (!talvez && !irma && postas[h.en + '|' + s.en] && (!linha || nela.some(g => !g.nome)));
     return { pt: s.pt, en: s.en, n: corte(s.en), s: tem ? 'tem' : talvez ? 'talvez' : irma ? 'grau' : 'falta', nota: tem ? '' : talvez ? 'está nela: passe por cima para eu ver o grau' : irma ? `você tem a ${irma.nome}` : '', aqui: !!atual && atual === s.en };
   });
-  for (const g of nela) if (g.nome && !h.suportes.some(s => s.en === g.en || fam(s.pt) === fam(g.nome))) out.push({ pt: g.nome, en: g.en, n: corte(g.en), s: 'fora', nota: 'não é daqui', aqui: !!atual && atual === (g.en || g.nome) });
+  const cheia = h.suportes.length > 0 && out.every(g => g.s === 'tem'); for (const g of nela) if (g.nome && !h.suportes.some(s => s.en === g.en || fam(s.pt) === fam(g.nome))) { const o = deOutra(h, g); out.push({ pt: g.nome, en: g.en, n: corte(g.en), extra: true, s: o || cheia ? 'talvez' : 'fora', nota: o ? `${o.depois ? 'é da' : 'serve por enquanto: é da'} etapa ${o.etapa}` : cheia ? 'está a mais, pode ficar' : 'não é daqui', aqui: !!atual && atual === (g.en || g.nome) }); }
   const n = nela.filter(g => !g.nome).length; if (n) out.push({ pt: n > 1 ? `${n} gemas que ainda não conheço` : '1 gema que ainda não conheço', s: 'talvez', nota: `passe por cima ${n > 1 ? 'delas' : 'dela'} uma vez` }); return out;
 }
-const contagem = l => { const t = l.filter(g => g.en && g.s !== 'fora').length, f = l.filter(g => g.s === 'falta' || g.s === 'grau').length, x = l.some(g => !g.en && g.s === 'talvez'); return !t ? 'O guia não pede gemas nela.' : x ? `Já vi ${t - f} de ${t} gemas:` : f ? `Falta${f > 1 ? 'm' : ''} ${f} de ${t} gemas:` : 'Todas as gemas da build estão nela:'; };
+// gema que o guia usa nesta habilidade em outra etapa
+const deOutra = (h, g) => (h.outras || []).find(o => o.en === g.en || (g.semGrau && fam(o.pt) === fam(g.nome)));
+const contagem = l => { const t = l.filter(g => g.en && !g.extra).length, f = l.filter(g => g.s === 'falta' || g.s === 'grau').length, x = l.some(g => !g.en && !g.extra && g.s === 'talvez'); return !t ? 'O guia não pede gemas nela.' : x ? `Já vi ${t - f} de ${t} gemas:` : f ? `Falta${f > 1 ? 'm' : ''} ${f} de ${t} gemas:` : 'Todas as gemas da build estão nela:'; };
 const NAO = 'NÃO É DA BUILD', naoE = (motivo, x) => ({ ...v('vende', motivo, x), palavra: NAO }), junta = (...l) => l.filter(Boolean).join(' ');
 
 function habilidade(it, c, P) {
@@ -92,24 +96,25 @@ function habilidade(it, c, P) {
     const o = vem(it.nome), nela = temNela(linha).filter(g => g.nome).map(g => { const vai = c.build.habilidades.filter(x => x.suportes.some(s => s.en === g.en || (g.semGrau && fam(s.pt) === fam(g.nome)))); return { pt: g.nome, en: g.en, n: corte(g.en), s: vai.length ? 'grau' : 'fora', nota: vai.length ? 'a build usa em ' + C.lista(vai.map(x => x.pt)) : 'a build não usa' }; }), x = P({ gemas: nela });
     return o ? { ...v('guarda', junta(`${it.nome} ${o}.`, 'O guia não pede gemas nela.', nela.length && 'O que está nela:'), x), palavra: 'DEIXE ASSIM' } : naoE(junta('O guia não usa esta habilidade.', nela.length && 'O que está nela:'), x);
   }
-  const g = pede(h, linha, c); return v('usa', junta(h.conjunto && `Conjunto ${h.conjunto}.`, h.quando && h.quando + '.', contagem(g)), P({ onde: [h.en], gemas: g }));
+  const g = pede(h, linha, c); return v('usa', junta(h.conjunto && `Conjunto ${h.conjunto}.`, h.nota && h.nota + '.', h.quando && !(ativa(h, c.eu) && !h.nota) && h.quando + '.', h.semReforco && !h.suportes.length ? 'O guia não põe gema de reforço nela.' : contagem(g)), P({ onde: [h.en], gemas: g }));
 }
 function gema(it, c, P) {
   if (!it.suporte) return habilidade(it, c, P);
-  const b = c.build, usa = b.habilidades.filter(h => h.suportes.some(s => s.en === it.en)), postas = c.eu.postas || {}, [nome, g] = grau(it.nome), irmas = b.habilidades.flatMap(h => h.suportes.filter(s => s.en !== it.en && grau(s.pt)[0] === nome).map(s => [h, s])), dito = h => h.pt + (h.quando ? ' (mais tarde)' : '');
-  const outro = usa.filter(h => !it.em || h.en !== it.em.en), leva = outro.length ? `${nome} é da build em ${C.lista(outro.map(dito))}.` : '', precisa = outro.filter(h => !postas[h.en + '|' + it.en] && !h.quando);
+  const b = c.build, vivas = b.habilidades.filter(h => !h.antes), usa = vivas.filter(h => h.suportes.some(s => s.en === it.en)), postas = c.eu.postas || {}, [nome, g] = grau(it.nome), irmas = vivas.concat(b.habilidades.filter(h => h.antes && it.em && h.en === it.em.en)).flatMap(h => h.suportes.filter(s => s.en !== it.en && grau(s.pt)[0] === nome).map(s => [h, s])), tarde = h => !ativa(h, c.eu), dito = h => h.pt + (tarde(h) ? ' (mais tarde)' : '');
+  const outro = usa.filter(h => !it.em || h.en !== it.em.en), leva = outro.length ? `${nome} é da build em ${C.lista(outro.map(dito))}.` : '', precisa = outro.filter(h => !postas[h.en + '|' + it.en] && !tarde(h));
   if (it.em) { // está encaixada: a resposta fala da habilidade em que ela está
     const h = b.habilidades.find(x => x.en && x.en === it.em.en), onde = it.em.nome;
     if (!h || !h.suportes.length) { // o guia não pede nada ali: só vale tirar se outra habilidade precisa dela
       const o = !h && vem(onde), sobre = h ? `Está em ${onde}, e o guia não pede gemas lá.` : `Está em ${onde}, que ${o || 'a build não usa'}.`;
       return precisa.length ? { ...v('vender', junta(sobre, `Leve para ${C.lista(precisa.map(dito))}, que precisa dela.`), P({})), palavra: 'TROCA' } : usa.length ? { ...v('guarda', junta(sobre, 'Pode ficar: a build já tem a dela.'), P({})), palavra: 'PODE FICAR' } : naoE(junta(sobre, 'A build não usa esta gema em nenhuma habilidade.', (h || o) && 'Pode ficar aí, não atrapalha.'), P({}));
     }
-    const l = pede(h, it.linhaDela, c, it.en || it.nome); if (usa.includes(h)) return { ...v('usa', `Certa em ${h.pt}. ${contagem(l)}`, P({ onde: [h.en], gemas: l, posta: h.en + '|' + it.en })), palavra: 'CERTO' };
+    const l = pede(h, it.linhaDela, c, it.en || it.nome); if (h.suportes.some(s => s.en === it.en)) return { ...v('usa', `Certa em ${h.pt}. ${contagem(l)}`, P({ onde: [h.en], gemas: l, posta: h.en + '|' + it.en })), palavra: 'CERTO' };
     const ir = irmas.find(([x]) => x === h); if (ir) { const q = grau(ir[1].pt)[1]; return g > q ? { ...v('usa', `Em ${h.pt}, é melhor que a ${ir[1].pt} do guia. ${contagem(l)}`, P({ gemas: l })), palavra: 'CERTO' } : { ...v('guarda', `Em ${h.pt}, serve por enquanto. Troque pela ${ir[1].pt} quando achar. ${contagem(l)}`, P({ gemas: l })), palavra: 'POR ENQUANTO' }; }
-    const falta = l.filter(x => x.s === 'falta' && x.en).map(x => x.pt); return { ...v('vende', junta(`Em ${h.pt}, tire esta${falta.length ? ` e ponha ${falta[0]}.` : ': o guia não pede outra no lugar.'}`, leva, contagem(l)), P({ gemas: l })), palavra: 'TROCA' };
+    const falta = l.filter(x => (x.s === 'falta' || x.s === 'grau') && x.en).map(x => x.pt), o = deOutra(h, it); if (o) return { ...v(o.depois ? 'usa' : 'guarda', junta(`Em ${h.pt}, é da etapa ${o.etapa} do guia.`, !o.depois && falta.length ? `Troque por ${falta[0]} quando achar.` : '', contagem(l)), P({ gemas: l, onde: [h.en] })), palavra: o.depois ? 'CERTO' : 'POR ENQUANTO' }; if (!falta.length && !precisa.length) return { ...v('guarda', junta(`Está a mais em ${h.pt}: as gemas do guia já estão lá. Não atrapalha.`, contagem(l)), P({ gemas: l })), palavra: 'PODE FICAR' }; return { ...v('vende', junta(`Em ${h.pt}, tire esta${falta.length ? ` e ponha ${falta[0]}.` : ': o guia não pede outra no lugar.'}`, leva, contagem(l)), P({ gemas: l })), palavra: 'TROCA' };
   }
-  if (usa.length) { const l = usa.map(h => ({ pt: h.pt, en: h.en, s: postas[h.en + '|' + it.en] ? 'tem' : 'falta', nota: (postas[h.en + '|' + it.en] ? 'já está nela' : 'falta nela') + (h.quando ? ', mais tarde' : '') })), falta = l.some(x => x.s === 'falta'); return falta ? v('usa', 'É da build. Vai em:', P({ onde: usa.map(h => h.en), gemas: l })) : v('guarda', 'É da build e já está em uso. Esta fica de reserva.', P({ gemas: l })); }
+  if (usa.length) { const l = usa.map(h => ({ pt: h.pt, en: h.en, s: postas[h.en + '|' + it.en] ? 'tem' : 'falta', nota: (postas[h.en + '|' + it.en] ? 'já está nela' : 'falta nela') + (tarde(h) ? ', mais tarde' : '') })), falta = l.some(x => x.s === 'falta'); return falta ? v('usa', 'É da build. Vai em:', P({ onde: usa.map(h => h.en), gemas: l })) : v('guarda', 'É da build e já está em uso. Esta fica de reserva.', P({ gemas: l })); }
   if (irmas.length) { const [h, s] = irmas.find(([h, s]) => !postas[h.en + '|' + s.en]) || irmas[0], q = grau(s.pt)[1]; return g > q ? v('usa', `Melhor que a ${s.pt} que vai em ${h.pt}.`, P({ onde: [h.en] })) : postas[h.en + '|' + s.en] ? naoE(`Você já tem a ${s.pt} em ${h.pt}, que é melhor.`, P({})) : { ...v('usa', `Vai em ${h.pt} até você achar a ${s.pt}.`, P({ onde: [h.en] })), palavra: 'USA POR ENQUANTO' }; }
+  const antes = b.habilidades.flatMap(h => [...(h.outras || []), ...(h.antes ? h.suportes.map(s => ({ ...s, etapa: h.etapa || '' })) : [])].filter(o => o.en === it.en).map(o => [h, o])).sort((x, y) => !!y[1].depois - !!x[1].depois)[0]; if (antes) { const [h, o] = antes; return o.depois ? v('guarda', `Vai em ${h.pt} na etapa ${o.etapa} do guia.`, P({ onde: [h.en] })) : { ...v('guarda', `O guia usa em ${h.pt} na etapa ${o.etapa}. Serve enquanto faltam as da etapa atual.`, P({ onde: [h.en] })), palavra: 'POR ENQUANTO' }; }
   const p = P({}).preco; return p && p.exaltado >= (c.limite || 1) ? v('vender', 'Não é da build. Venda para outros jogadores, por orbes.', P({})) : naoE('Nenhuma habilidade da build usa esta gema.', P({}));
 }
 
@@ -199,7 +204,7 @@ function comparar(itens, c) {
 const semNome = () => ({ ...v('naosei', 'Identifique antes de decidir.'), palavra: 'IDENTIFIQUE' });
 // que gemas brutas a build precisa agora, para o filtro de itens: nível mínimo de cada tipo
 function precisa(c) {
-  const nvs = c.eu.niveisGemas || {}, visto = Object.keys(nvs).length, out = faltam(c).map(s => ({ especie: 'reforco', nivel: CORTE[s.en] || 0 })); if (visto) for (const h of c.build.habilidades) { const t = (GEMAS[h.en] || [])[1]; if (h.quando || !/^(skill|spirit)$/.test(t || '')) continue; out.push({ especie: t === 'spirit' ? 'espirito' : 'habilidade', nivel: nvs[h.en] ? nvs[h.en] + 1 : CORTE[h.en] || 0 }); }
+  const nvs = c.eu.niveisGemas || {}, visto = Object.keys(nvs).length, out = faltam(c).map(s => ({ especie: 'reforco', nivel: CORTE[s.en] || 0 })); if (visto) for (const h of c.build.habilidades) { const t = (GEMAS[h.en] || [])[1]; if (!ativa(h, c.eu) || !/^(skill|spirit)$/.test(t || '')) continue; out.push({ especie: t === 'spirit' ? 'espirito' : 'habilidade', nivel: nvs[h.en] ? nvs[h.en] + 1 : CORTE[h.en] || 0 }); }
   return out.filter(x => x.nivel > 0);
 }
-module.exports = { avaliar, comparar, nota, faltam, precisa, corte, origem, NOME, chave };
+module.exports = { ativa, avaliar, comparar, nota, faltam, precisa, corte, origem, NOME, chave };
