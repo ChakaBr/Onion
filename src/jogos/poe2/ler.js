@@ -277,7 +277,11 @@ const SEM_GEMA = ['Aparar', 'Golpe com Espada', 'Golpe com Espadas', 'Caminhante
 const nomeia = t => { if (!t) return null; const g = idx.gema.acha(t, .76), p = parecido(t), o = semGema.map(([n, k]) => ({ n, nota: semelhanca(p, k) })).sort((a, b) => b.nota - a.nota)[0]; if (o.nota > .78 && (!g || o.nota >= g.nota)) return { nome: o.n, en: null, nota: o.nota }; return g && !g.item[3].startsWith('Support') ? { nome: g.item[0], en: g.item[1], nota: g.nota } : null; };
 // Mercado de Trocas: fica só com as palavras do item escolhido e lê de novo, como se só ele estivesse na tela
 async function mercado(s, r, pede) {
-  const ls = linhas(r.linhas), q = await MER.moldura(ls, r, pede); if (!q) return s; const coluna = (q.x0 + q.x1) / 2 - r.H * .17, preco = MER.custo(linhas(MER.dentro(r.linhas, { ...q, x1: coluna }, q.x0)), r.H); r.linhas = MER.dentro(r.linhas, q, coluna); r.mercado = { ...preco, ...q }; return lerTela(r);
+  const ls = linhas(r.linhas); let q = await MER.moldura(ls, r, pede);
+  if (!q) { // no Modo de Inspeção não há moldura dourada: o escolhido fica aceso e os outros, apagados
+    const luz = p => { const c = ls.filter(l => l.x + l.w / 2 > p.x0 && l.x + l.w / 2 < p.x1 && l.y > p.topo - p.h && l.y < p.fim + p.h).flatMap(l => l.ws.map(w => Math.max(...w.c))).sort((a, b) => a - b); return c[Math.floor(c.length * .6)] || 0; }, g = P.geometria(ls.filter(l => l.x > r.W * .4)).map(p => ({ p, l: luz(p) })).sort((a, b) => b.l - a.l); if (!s.insp && !MER.inspecao(ls, r.H)) return s; if (!g.length || (g[1] && g[0].l < g[1].l + 18)) return s; const p = g[0].p; q = { x0: p.x0 - p.h * 2, x1: p.x1 + p.h * 2, y0: p.topo - p.h * 3.4, y1: p.fim + p.h * 2.2 }; r.linhas = MER.dentro(r.linhas, q, q.x0); r.mercado = q; return lerTela(r);
+  }
+  const coluna = (q.x0 + q.x1) / 2 - r.H * .17, preco = MER.custo(linhas(MER.dentro(r.linhas, { ...q, x1: coluna }, q.x0)), r.H); r.linhas = MER.dentro(r.linhas, q, coluna); r.mercado = { ...preco, ...q }; return lerTela(r);
 }
 // tela de Habilidades: junta a lista, os encaixes e a gema em que o cursor está
 async function encaixes(s, r, pede) {
@@ -287,7 +291,11 @@ async function encaixes(s, r, pede) {
     if (!z.erro) for (const l of linhas(z.linhas)) { const t = EN.linhaDe(l.t), h = rs.find(q => Math.abs(q.y - l.y - l.h / 2) < 10 * H / 819), n = t && h ? nomeia(t) : null; if (!h || !t) continue; if (n && (!h.lido || n.nota > h.lido.nota)) h.lido = n; if (!h.nome) h.nome = t; }
   }
   for (const h of rs) { if (h.lido) { h.nome = h.lido.nome; h.en = h.lido.en; } else h.nome = bonito(h.nome); delete h.lido; }
-  s.lista = rs; const f = s.foco, dono = rs.find(h => h.encaixes.some(e => e.aqui)); if (!f || f.tipo !== 'gema') return s;
+  s.lista = rs; const f = s.foco, dono = rs.find(h => h.encaixes.some(e => e.aqui));
+  if (!f) { // o quadro da direita não foi reconhecido, mas a linha escolhida diz qual é a habilidade
+    const h = rs.find(h => h.escolhida && h.nome); if (h) { const e = r.H / 819; s.foco = { tipo: 'gema', nome: h.nome, en: h.en || null, suporte: false, encaixada: true, seguro: true, linha: h, quadro: { x: h.x - 82 * e, y: h.y - 12 * e, w: 430 * e, h: 66 * e, linhas: [] } }; } return s;
+  }
+  if (f.tipo !== 'gema') return s;
   if (f.suporte) { f.encaixada = !!dono; if (dono) { f.linhaDela = dono; if (dono.nome) f.em = { nome: dono.nome, en: dono.en || null, i: dono.encaixes.findIndex(e => e.aqui) }; } return s; }
   const iguais = rs.filter(h => (f.en ? h.en === f.en : semelhanca(parecido(h.nome), parecido(f.nome)) > .8)); f.linha = iguais.find(h => h.escolhida) || iguais[0] || rs.find(h => h.escolhida && !h.nome) || null; if (f.linha && !f.linha.nome) { f.linha.nome = f.nome; f.linha.en = f.en || null; } if (f.linha) f.encaixada = true; return s;
 }

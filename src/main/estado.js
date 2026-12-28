@@ -1,6 +1,6 @@
 // Guarda as escolhas e o progresso em um arquivo só, na pasta do usuário.
 const fs = require('fs'), path = require('path');
-const PADRAO = { jogo: 'poe2', build: { poe2: 'poe2-sangramento-mestre-de-armas' }, eu: {}, jogos: {}, limite: 5, voz: false, volume: .9, segundos: 7, sozinho: true, tecla: 'F8', teclaMenu: 'F9', botao: 0, botaoMenu: 48, tamanho: .9, espera: 400, registro: '', filtro: {}, primeira: true, comecarComJogo: false, esquema: 3 };
+const PADRAO = { jogo: 'poe2', build: { poe2: 'poe2-sangramento-mestre-de-armas' }, eu: {}, jogos: {}, limite: 5, voz: false, volume: .9, segundos: 7, sozinho: true, tecla: 'F8', teclaMenu: 'F9', botao: 0, botaoMenu: 48, tamanho: .9, espera: 400, registro: '', filtro: {}, primeira: true, avisarTroca: true, comecarComJogo: false, esquema: 3 };
 class Estado {
   constructor(pasta) { this.arq = path.join(pasta, 'onion.json'); this.pasta = pasta; let d = {}; try { d = JSON.parse(fs.readFileSync(this.arq, 'utf8')); } catch { try { d = JSON.parse(fs.readFileSync(this.arq + '.bak', 'utf8')); } catch {} } this.d = { ...PADRAO, ...d };
     if (d.voz !== undefined && (d.esquema || 1) < 2) { delete this.d.direcional; this.d.sozinho = true; if (!d.botaoMenu) this.d.botaoMenu = PADRAO.botaoMenu; this.d.esquema = 2; }

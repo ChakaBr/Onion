@@ -1,7 +1,7 @@
 // Memória de desenhos: qual gema é qual. Começa com os que já conheço e aprende os outros quando o jogador passa por eles.
 // O desenho é o mesmo em todos os graus (I, II, III): o grau só é certo depois de passar pela gema naquela habilidade.
 const EN = require('./encaixes'), BASE = require('./dados/icones.json');
-const GRAU = /\s+(I{1,3}|IV|V)$/, familia = n => String(n || '').replace(GRAU, ''), LIMITE = .125;
+const GRAU = /\s+(I{1,3}|IV|V)$/, familia = n => String(n || '').replace(GRAU, ''), LIMITE = .13;
 const abre = i => { if (!i.s) Object.defineProperty(i, 's', { value: EN.abre(i.g), enumerable: false }); return i.s; };
 function acha(sig, proprios) { let m = null; for (const i of [...(proprios || []), ...BASE]) { const d = EN.difere(abre(i), sig); if (!m || d < m.d - 1e-6) m = { d, i }; } return m && m.d < LIMITE ? { fam: m.i.fam, d: m.d } : null; }
 // passou por uma gema encaixada: guarda o desenho com o nome (vale mais do que o que eu supunha)

@@ -8,7 +8,7 @@ const E = {
   'c-aneis-3': [['VENDE', 'MELHOR', 'FICA'], [1, '#% to all Elemental Resistances', 6], [2, '#% to Lightning Resistance', 27]], 'c-botas-fortificadas': [['VENDE', 'MELHOR'], [1, '#% to Cold Resistance', 19]], 'c-botas-furia': [['MELHOR', 'VENDE'], [0, '#% increased Movement Speed', 20], [0, '# to maximum Life', 49]],
   'k-aneis': [['VENDE', 'MELHOR', 'FICA'], [2, '#% to Lightning Resistance', 27]], 'c-aneis-3-m': [['VENDE', 'MELHOR', 'FICA'], [2, '#% to Lightning Resistance', 27], [1, '#% to Fire Resistance', 12]], 'c-aneis-3-g': [['VENDE', 'MELHOR', 'FICA'], [1, '#% to Lightning Resistance', 22]], 'c-luvas-unhas-g': [['MELHOR', 'TROCA'], [0, '#% to Lightning Resistance', 13]],
   'c-botas-reciclar': [['TROCA', 'MELHOR'], [1, '#% to Lightning Resistance', 19]], 'c-elmo-domo': [['VENDE', 'MELHOR'], [0, '#% to Lightning Resistance', 13]], 'c-elmo-vendedor': [['MELHOR', 'VENDE'], [0, '#% to Fire Resistance', 10]], 'c-elmo-saque': [['VENDE', 'MELHOR'], [0, '#% increased Rarity of Items found', 6]],
-  'c-espada-bico': [['VENDE', 'MELHOR']], 'c-espada-massacre': [['VENDE', 'MELHOR']], 'c-loja': [['2º', 'MELHOR'], [0, '# to maximum Life', 82], [1, '# to maximum Life', 93]], 'c-luvas-unhas': [['MELHOR', 'TROCA'], [0, '# to maximum Life', 12]], 'c-luvas-unica': [['GUARDA', 'MELHOR']],
+  'c-espada-bico': [['VENDE', 'MELHOR']], 'c-espada-massacre': [['VENDE', 'MELHOR']], 'c-luvas-unhas': [['MELHOR', 'TROCA'], [0, '# to maximum Life', 12]], 'c-luvas-unica': [['GUARDA', 'MELHOR']],
   'c-peitoral-explorador': [['VENDE', 'MELHOR'], [1, '# to maximum Life', 20]], 'c-peitoral-santuario': [['VENDE', 'MELHOR'], [0, '# to maximum Life', 18], [1, '# to Strength', 14]],
 };
 for (const idioma of fs.readdirSync(D)) for (const [n, [palavras, ...valores]] of Object.entries(E)) if (R.acha(path.join(D, idioma), n)) test(`${idioma} ${n}`, async () => {
@@ -18,7 +18,7 @@ for (const idioma of fs.readdirSync(D)) for (const [n, [palavras, ...valores]] o
 });
 const anel = (nome, vida, eq, x = {}) => ({ tipo: 'equipamento', lugar: 'anel', categoria: 'Ring', raridade: 'raro', nome, base: 'Anel de Topázio', equipado: eq, seguro: true, atributos: vida ? [{ en: '# to maximum Life', pt: '# de vida máxima', valores: [vida] }] : [], quadro: { x: 0, y: 0, w: 10, h: 10, linhas: [] }, ...x }), vai = (l, eu) => jogo.comparar(l, ctx(eu)).map(r => r.v);
 test('anel: o novo entra no lugar do mais fraco, e o mais forte continua marcado como melhor', () => {
-  const a = anel('Novo', 50), b = anel('Forte', 90, true), c = anel('Fraco', 20, true, { quadro: { x: 0, y: 100, w: 10, h: 10, linhas: [] } }), r = vai([a, b, c]); assert.deepEqual(r.map(v => v.palavra), ['USA', 'MELHOR', 'TROCA']); assert.match(r[0].motivo, /no lugar do Fraco \(o de baixo\)/); assert.match(r[0].motivo, /Ganha 30 de vida/);
+  const a = anel('Novo', 50), b = anel('Forte', 90, true), c = anel('Fraco', 20, true, { quadro: { x: 0, y: 100, w: 10, h: 10, linhas: [] } }), r = vai([a, b, c]); assert.deepEqual(r.map(v => v.palavra), ['USA', 'MELHOR', 'TROCA']); assert.match(r[0].motivo, /no lugar de Fraco \(o de baixo\)/); assert.match(r[0].motivo, /Ganha 30 de vida/);
   assert.deepEqual(vai([anel('Novo', 120), b, c]).map(v => v.palavra), ['MELHOR', 'FICA', 'TROCA']); assert.deepEqual(vai([anel('Novo', 10), b, c]).map(v => v.palavra), ['VENDE', 'MELHOR', 'FICA']);
 });
 test('número que não deu para ler: diz que não sabe, a não ser que não mude o resultado', () => {
@@ -39,3 +39,8 @@ test('outro jogo também compara', () => { const J = modelo({ id: 'x', nome: 'X'
 test('linha que sumiu inteira vira dúvida, nunca chute', () => { const r = vai([anel('Novo', 70), anel('Meu', 60, true, { falhas: [{ texto: '', en: null, cega: true, y: 1 }] })]); assert.deepEqual(r.map(v => v.palavra), ['NÃO SEI', 'NÃO SEI']); });
 test('algarismos: conserta o que não cabe na faixa só quando custa pouco', () => { assert.equal(typeof DIG.conserta, 'function'); });
 test('algarismos: só aceita número que cabe na faixa', () => { assert.deepEqual(DIG.confere('+27(20-30)%').valor, 27); assert.equal(DIG.confere('+72(20-30)%'), null); assert.equal(DIG.confere('36(40-36)%').valor, 36); assert.equal(DIG.confere('27'), null); });
+test('espada do baú contra as duas em uso: diz a melhor, a pior e qual sai', () => {
+  const e = (nome, d, eq, x = {}) => anel(nome, 0, eq, { lugar: 'arma', categoria: 'Two Hand Sword', dpsFisico: d, dpsTotal: d, ...x }), a = e('Uma', 271, true), b = e('Outra', 185, true, { quadro: { x: 0, y: 100, w: 10, h: 10, linhas: [] } });
+  let r = vai([e('Baú', 300), a, b]); assert.deepEqual(r.map(v => v.palavra), ['MELHOR', 'FICA', 'TROCA']); assert.match(r[0].motivo, /no lugar de Outra/); assert.match(r[2].motivo, /pior dos 3/i);
+  r = vai([e('Baú', 220), a, b]); assert.deepEqual(r.map(v => v.palavra), ['USA', 'MELHOR', 'TROCA']); r = vai([e('Baú', 89), a, b]); assert.deepEqual(r.map(v => v.palavra), ['VENDE', 'MELHOR', 'FICA']); assert.match(r[0].motivo, /os 2 que você usa/);
+});

@@ -41,8 +41,8 @@ function comparar(itens, J) {
     const t = troca(a.n, pior.n), motivo = J.unidade ? cap(conta(a, pior)) + '.' : `Ganha ${lista(t.mais.slice(0, 3))}.` + (t.menos.length ? ` Perde ${lista(t.menos.slice(0, 2))}.` : ''), aviso = J.aviso ? J.aviso(a.it, pior.it) : '';
     if (espera) { diz(a, R('guarda', 'GUARDA', `${espera} ${motivo}`, { dif: pc(a, pior) })); us.forEach((p, i) => diz(p, i || us.length === 1 ? R('guarda', 'FICA', p === pior ? 'Use este até lá.' : 'Continua com você.') : R('usa', 'MELHOR', 'O mais forte agora. Continua com você.', { melhor: true }))); return fim(); }
     const primeiro = a.n.total >= topo.n.total * .97;
-    diz(a, R(aviso ? 'guarda' : 'usa', primeiro ? 'MELHOR' : 'USA', (us.length > 1 ? `Entra no lugar do ${eleito(pior)}. ` : '') + motivo + (aviso ? ' ' + aviso : ''), { melhor: primeiro, dif: pc(a, pior), troca: pior.it }));
-    us.forEach(p => diz(p, p === pior ? (aviso ? R('guarda', 'EM USO', 'Confira o efeito dele antes de trocar.') : R('vende', 'TROCA', us.length > 1 ? 'É o mais fraco. Sai este.' : 'Sai este e entra o novo.', { sai: true })) : p === topo && !primeiro ? R('usa', 'MELHOR', `O mais forte dos ${us.length + ns.length}. Continua com você.`, { melhor: true }) : R('guarda', 'FICA', 'Continua com você.')));
+    diz(a, R(aviso ? 'guarda' : 'usa', primeiro ? 'MELHOR' : 'USA', (us.length > 1 ? `Entra no lugar de ${eleito(pior)}. ` : '') + motivo + (aviso ? ' ' + aviso : ''), { melhor: primeiro, dif: pc(a, pior), troca: pior.it }));
+    us.forEach(p => diz(p, p === pior ? (aviso ? R('guarda', 'EM USO', 'Confira o efeito dele antes de trocar.') : R('vende', 'TROCA', us.length > 1 ? `O pior dos ${us.length + ns.length}. Sai este.` : 'Sai este e entra o novo.', { sai: true })) : p === topo && !primeiro ? R('usa', 'MELHOR', `O mais forte dos ${us.length + ns.length}. Continua com você.`, { melhor: true }) : R('guarda', 'FICA', 'Continua com você.')));
     return fim();
   }
   // o novo perde: o melhor é um dos que já estão em uso

@@ -17,4 +17,5 @@ async function moldura(ls, r, pede) {
 const dentro = (brutas, q, x0) => brutas.map(l => l.filter(w => { const x = w[1] + w[3] / 2, y = w[2] + w[4] / 2; return x > x0 && x < q.x1 && y > q.y0 && y < q.y1; })).filter(l => l.length);
 // "1x Orbe Exaltado" e a taxa em ouro
 function custo(ls, H) { const o = {}; for (const l of ls) { const t = chave(l.t), m = t.match(/^\W*([\dloi]{1,5})\s*x?\W*(?:orbe\s+)?(exaltado|divino|do caos|real|de aprimoramento|\S.{3,30})$/); if (/orbe|exaltado|divino/.test(t) && m) o.preco = l.t.replace(/^\W*[\dIlOo]{1,5}\s*[xX×]?\W*/, '').replace(/\s+/g, ' ').trim() && { n: +m[1].replace(/[li]/g, '1').replace(/o/g, '0'), moeda: 'Orbe ' + ({ exaltado: 'Exaltado', divino: 'Divino' }[(t.match(/exaltado|divino/) || [])[0]] || '') }; } return o.preco && o.preco.moeda !== 'Orbe ' ? o : {}; }
-module.exports = { onde, moldura, dentro, custo, titulo };
+const inspecao = (ls, H) => ls.some(l => l.y > H * .85 && (semelhanca(chave(l.t), 'modo de inspecao') > .72 || /expandir|informacoes avancadas/.test(chave(l.t))));
+module.exports = { inspecao, onde, moldura, dentro, custo, titulo };
