@@ -1,7 +1,7 @@
 // Entende uma foto do Path of Exile 2 em português: item, gema, lista de Habilidades ou árvore de Passivas.
 const { linhas, quadros } = require('../../nucleo/quadros');
 const { chave, parecido, semelhanca, Indice, numero } = require('../../nucleo/texto');
-const EN = require('./encaixes'), P = require('./paineis'), DIG = require('../../nucleo/algarismos');
+const EN = require('./encaixes'), MER = require('./mercado'), P = require('./paineis'), DIG = require('../../nucleo/algarismos');
 const ITENS = require('./dados/itens.json'), ATRIB = require('./dados/atributos.json');
 
 const CLASSES = { // como o jogo escreve a classe na janelinha -> categoria
@@ -113,6 +113,8 @@ function item(q) {
   if (ic < 0 && !base && !uBase) return null;
   const cat = classe || (base && base.item[3]) || (uBase && uBase[3]) || ''; const { out } = atributos(corpo.filter(l => !BOTOES.test(chave(l.t))));
   if (ic < 0 && out.length < 1) return null;
+  // lista de tipos do Mercado de Trocas ("Tarja, Foco, Broquel, Anel…") não é item: um item tem nível, exigência ou atributo
+  if (tx.filter(t => t.length < 25 && !!idx.classe.acha(t.replace(/^qualquer /, ''), .86)).length > 2) return null; const prova = ls.some(l => P.ehRequer(l.t) || P.ehNivel(l.t)) || /\d/.test(corpo.map(l => l.t).join('')) && (out.length > 0 || corpo.some(l => /[:;]\s*\+?\d/.test(l.t))); if (!prova && !equipado && !tx.some(t => semelhanca(t, 'sem identificacao') > .75) && !base && !uBase) return null;
   const rl = corpo.find(l => P.ehRequer(l.t)); if (rl) for (let i = out.length - 1; i >= 0; i--) if (out[i].y < rl.y) out.splice(i, 1); // acima de "Requer" são dados da peça, não atributos
   const cp = campos(corpo), f = faixa(cp.fisico), el = ['elemental', 'fogo', 'frio', 'eletrico', 'caos'].flatMap(k => faixas(cp[k])), am = String(cp.aps || '').match(/(\d)\s*[.,]\s*(\d+)/), sem = String(cp.aps || '').match(/^\D*(\d)(\d\d)\D*$/), aps = am ? +(am[1] + '.' + am[2]) : sem ? +(sem[1] + '.' + sem[2]) : null;
   const rq = String(cp.requer || '').match(/v[eao]l\s*:?\s*(\d+)/i) || (rl ? chave2(rl.t).match(/:?\D{0,8}(\d{1,2})\b/) : val(corpo, /nivel (\d+)/));
@@ -251,8 +253,9 @@ async function numero2(l, at, p, r, pede) {
 function lerTela(r, prontos) {
   const ls = linhas(r.linhas), W = r.W, H = r.H;
   const titulo = ls.filter(l => l.y < H * .13 && Math.abs(l.x + l.w / 2 - W / 2) < W * .06).map(l => chave(l.t));
-  const tela = titulo.some(t => semelhanca(t, 'habilidades') > .8) ? 'habilidades' : titulo.some(t => semelhanca(t, 'passivas') > .8) ? 'passivas' : titulo.some(t => semelhanca(t, 'inventario') > .8) ? 'inventario' : '';
+  const tela = titulo.some(t => semelhanca(t, 'habilidades') > .8) ? 'habilidades' : titulo.some(t => semelhanca(t, 'passivas') > .8) ? 'passivas' : titulo.some(t => semelhanca(t, 'inventario') > .8) ? 'inventario' : r.mercado || MER.onde(ls, W, H) ? 'mercado' : '';
   const nv = ls.find(l => l.y < H * .08 && l.x < W * .2 && /^n[vuy]/i.test(l.t)), nivel = nv ? +(nv.t.match(/(\d+)\s*$/) || [])[1] || null : null;
+  if (tela === 'mercado' && !r.mercado) return { tela, nivel, W, H, linhas: ls.length, foco: null, equipados: [], itens: [], geo: [], buracos: 0, inspecao: false, lista: null, mercadoLista: MER.onde(ls, W, H) === 'lista' };
   const util = ls.filter(l => l.y > H * .005 && l.y < H * .965), achados = gemas(util).slice(0, 1);
   const NV = /^\W*N[VUY][.:;,]/i, listaNv = ls.filter(l => NV.test(l.t) && l.x < W * .4 && l.y > H * .1), naLista = tela === 'habilidades' || listaNv.length > 2;
   // na tela de Habilidades, as linhas "NV.: 10 | PERFURAR" são a lista, não um item
@@ -269,10 +272,23 @@ function lerTela(r, prontos) {
   saida.inspecao = ls.some(l => l.y > H * .9 && /expandir/.test(chave(l.t)) && /fechar|navegar/.test(chave(l.t))) || ls.some(l => l.y > H * .85 && semelhanca(chave(l.t), 'modo de inspecao') > .75);
   return saida;
 }
+// habilidades que não vêm de gema: o ataque de cada arma, a ascendência e algumas peças únicas
+const SEM_GEMA = ['Aparar', 'Golpe com Espada', 'Golpe com Espadas', 'Caminhante das Chamas', 'Sangue da Arena', 'Golpe com Maça', 'Golpe com Machado', 'Golpe com Lança', 'Golpe com Mangual', 'Golpe com Bordão', 'Disparo de Arco', 'Disparo de Besta', 'Soco', 'Erguer Escudo'], semGema = SEM_GEMA.map(n => [n, parecido(n)]);
+const nomeia = t => { if (!t) return null; const g = idx.gema.acha(t, .76), p = parecido(t), o = semGema.map(([n, k]) => ({ n, nota: semelhanca(p, k) })).sort((a, b) => b.nota - a.nota)[0]; if (o.nota > .78 && (!g || o.nota >= g.nota)) return { nome: o.n, en: null, nota: o.nota }; return g && !g.item[3].startsWith('Support') ? { nome: g.item[0], en: g.item[1], nota: g.nota } : null; };
+// Mercado de Trocas: fica só com as palavras do item escolhido e lê de novo, como se só ele estivesse na tela
+async function mercado(s, r, pede) {
+  const ls = linhas(r.linhas), q = await MER.moldura(ls, r, pede); if (!q) return s; const coluna = (q.x0 + q.x1) / 2 - r.H * .17, preco = MER.custo(linhas(MER.dentro(r.linhas, { ...q, x1: coluna }, q.x0)), r.H); r.linhas = MER.dentro(r.linhas, q, coluna); r.mercado = { ...preco, ...q }; return lerTela(r);
+}
 // tela de Habilidades: junta a lista, os encaixes e a gema em que o cursor está
 async function encaixes(s, r, pede) {
-  const ls = linhas(r.linhas).filter(l => l.y > r.H * .005 && l.y < r.H * .965), rs = await EN.ver(ls, r, pede); if (!rs.length) return s; for (const h of rs) { const g = idx.gema.acha(h.nome, .78); if (g && !g.item[3].startsWith('Support')) { h.nome = g.item[0]; h.en = g.item[1]; } else h.nome = bonito(h.nome); }
-  s.lista = rs; const f = s.foco; if (f && f.tipo === 'gema') { const q = rs.find(h => h.encaixes.some(e => e.aqui)); if (f.suporte) { if (q) { f.em = { nome: q.nome, en: q.en || null, i: q.encaixes.findIndex(e => e.aqui) }; f.encaixada = true; } else f.encaixada = false; } else { const iguais = rs.filter(h => (f.en ? h.en === f.en : semelhanca(parecido(h.nome), parecido(f.nome)) > .8)); f.linha = iguais.sort((a, b) => Math.abs(a.y - f.quadro.y) - Math.abs(b.y - f.quadro.y))[0] || null; } }
-  return s;
+  const ls = linhas(r.linhas).filter(l => l.y > r.H * .005 && l.y < r.H * .965), rs = await EN.ver(ls, r, pede); if (!rs.length) return s; for (const h of rs) h.lido = nomeia(h.nome);
+  if (rs.some(h => !h.lido || h.lido.nota < .9)) { // nome que faltou ou veio torto: relê só a lista, ampliada, na mesma foto
+    const { W, H } = r, z = await pede({ cmd: 'reler', x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .18), h: Math.round(H * .66), escala: Math.max(1, Math.min(4, 5600 / W)) }); r.ms += z.ms || 0;
+    if (!z.erro) for (const l of linhas(z.linhas)) { const t = EN.linhaDe(l.t), h = rs.find(q => Math.abs(q.y - l.y - l.h / 2) < 10 * H / 819), n = t && h ? nomeia(t) : null; if (!h || !t) continue; if (n && (!h.lido || n.nota > h.lido.nota)) h.lido = n; if (!h.nome) h.nome = t; }
+  }
+  for (const h of rs) { if (h.lido) { h.nome = h.lido.nome; h.en = h.lido.en; } else h.nome = bonito(h.nome); delete h.lido; }
+  s.lista = rs; const f = s.foco, dono = rs.find(h => h.encaixes.some(e => e.aqui)); if (!f || f.tipo !== 'gema') return s;
+  if (f.suporte) { f.encaixada = !!dono; if (dono) { f.linhaDela = dono; if (dono.nome) f.em = { nome: dono.nome, en: dono.en || null, i: dono.encaixes.findIndex(e => e.aqui) }; } return s; }
+  const iguais = rs.filter(h => (f.en ? h.en === f.en : semelhanca(parecido(h.nome), parecido(f.nome)) > .8)); f.linha = iguais.find(h => h.escolhida) || iguais[0] || rs.find(h => h.escolhida && !h.nome) || null; if (f.linha && !f.linha.nome) { f.linha.nome = f.nome; f.linha.en = f.en || null; } if (f.linha) f.encaixada = true; return s;
 }
-module.exports = { encaixes, lerTela, refina, vale, atributo, item, gemas, LUGAR, ITENS, idx };
+module.exports = { encaixes, mercado, lerTela, refina, vale, atributo, item, gemas, LUGAR, ITENS, ATRIB, idx };

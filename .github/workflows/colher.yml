@@ -7,11 +7,18 @@ permissions:
 jobs:
   colher:
     runs-on: windows-latest
-    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { idioma: [en-US, pt-BR] } }
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.idioma == 'pt-BR'
+        shell: pwsh
+        continue-on-error: true
+        run: Add-WindowsCapability -Online -Name "Language.OCR~~~pt-BR~0.0.1.0"
       - run: dotnet build olho/olho.csproj -c Release -o olho/bin/saida
-      - run: node testes/colher.js olho/bin/saida/onion-olho.exe en-US h-
+      - shell: bash
+        run: cd testes/telas && for f in m-*.jpg h-proeza-sel.jpg h-perfurar-sel.jpg h-brutalidade.jpg h-aprisionamento.jpg h-profusao-1.jpg h-avivamento.jpg h-sangue-arena.jpg; do magick "$f" -filter Lanczos -resize 2560x1440! -quality 95 "${f%.jpg}-g.jpg"; done
+      - run: node testes/colher.js olho/bin/saida/onion-olho.exe ${{ matrix.idioma }} h-,m-
       - shell: bash
         run: |
-          mkdir -p /tmp/o && cp testes/leituras/en-US/h-* /tmp/o/ && cd /tmp/o && git init -q -b ci-rapido && git config user.name onion-robo && git config user.email onion-robo@users.noreply.github.com && git add -A && git commit -qm l && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-rapido
+          mkdir -p /tmp/o && cp testes/leituras/${{ matrix.idioma }}/[hm]-* /tmp/o/ && cd /tmp/o && git init -q -b "ci-${{ matrix.idioma }}" && git config user.name onion-robo && git config user.email onion-robo@users.noreply.github.com && git add -A && git commit -qm l && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${{ matrix.idioma }}"

@@ -18,7 +18,21 @@ window.Mapa = (() => {
     const jaDes = new Set(), bola = (id, k, i) => { const n = A.nos[id]; if (!n || !dentro(n)) return; const al = (op.alvo || []).includes(i), r = al ? Math.max(15, Math.min(26, 74 * z)) : Math.max(4.5, Math.min(17, 58 * z)); if (al) { c.fillStyle = COR[k] + '33'; c.beginPath(); c.arc(X(n), Y(n), r * 1.9, 0, 7); c.fill(); c.fillStyle = COR[k] + '55'; c.beginPath(); c.arc(X(n), Y(n), r * 1.45, 0, 7); c.fill(); } c.fillStyle = COR[k]; c.strokeStyle = '#140d09'; c.lineWidth = 2; c.beginPath(); c.arc(X(n), Y(n), r, 0, 7); c.fill(); c.stroke(); if (r > 8) { c.fillStyle = '#1b110c'; c.font = `700 ${r * (i > 99 ? .82 : 1.02)}px Bricolage, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i, X(n), Y(n) + r * .06); } };
     seq.forEach((s, i) => { if (i + 1 > op.feitoAte && !(op.alvo || []).includes(i + 1)) bola(s[0], s[1], i + 1); }); (op.alvo || []).forEach(i => { const s = seq[i - 1]; if (s) bola(s[0], s[1], i); });
   }
+  // a árvore toda, com um alvo em cima do lugar que a imagem de perto mostra
+  function inteira(cv, op) {
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !A) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr); c.fillStyle = '#140d09'; c.fillRect(0, 0, W, H);
+    const P = op.build.passivas, l = inteira.l || (inteira.l = limites(Object.keys(A.nos).filter(i => Math.hypot(A.nos[i][0], A.nos[i][1]) < 13500))), z = Math.min((W - 8) / (l.x1 - l.x0), (H - 8) / (l.y1 - l.y0)), cx = (l.x0 + l.x1) / 2, cy = (l.y0 + l.y1) / 2, X = n => (n[0] - cx) * z + W / 2, Y = n => (n[1] - cy) * z + H / 2;
+    const tem = new Map(); for (const id of P.base) tem.set(id, 0); const f = P.feitas || {}; for (const id of f.geral || []) tem.set(id, 0); for (const k of [1, 2, 3]) for (const id of f[k] || []) tem.set(id, k); P.seq.slice(0, op.feitoAte).forEach(s => tem.set(s[0], s[1])); const cor = id => COR[tem.get(id) || 0];
+    c.lineWidth = .5; c.strokeStyle = '#4a3423'; c.beginPath(); for (const [i, j] of A.lig) { const a = A.nos[i], b = A.nos[j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 2600) continue; c.moveTo(X(a), Y(a)); c.lineTo(X(b), Y(b)); } c.stroke();
+    c.fillStyle = '#7a5a3c'; for (const id in A.nos) { const n = A.nos[id]; if (n[2] === 'small') continue; c.fillRect(X(n) - .7, Y(n) - .7, 1.4, 1.4); }
+    c.lineCap = 'round'; c.lineWidth = 2; for (const [i, j] of A.lig) { if (!tem.has(i) || !tem.has(j)) continue; const a = A.nos[i], b = A.nos[j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 2600) continue; c.strokeStyle = cor(i); c.beginPath(); c.moveTo(X(a), Y(a)); c.lineTo(X(b), Y(b)); c.stroke(); } for (const id of tem.keys()) { const n = A.nos[id]; if (!n) continue; c.fillStyle = cor(id); c.beginPath(); c.arc(X(n), Y(n), 1.5, 0, 7); c.fill(); }
+    const v = op.visto; if (!v) return; const r = { x: (v.x - v.w / 2 - cx) * z + W / 2, y: (v.y - v.h / 2 - cy) * z + H / 2, w: v.w * z, h: v.h * z }; c.fillStyle = '#ffffff1f'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.fillRect(r.x, r.y, r.w, r.h); c.strokeRect(r.x, r.y, r.w, r.h);
+    c.strokeStyle = '#ffffff70'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); const mx = r.x + r.w / 2, my = r.y + r.h / 2; c.moveTo(0, my); c.lineTo(r.x, my); c.moveTo(r.x + r.w, my); c.lineTo(W, my); c.moveTo(mx, 0); c.lineTo(mx, r.y); c.moveTo(mx, r.y + r.h); c.lineTo(mx, H); c.stroke(); c.setLineDash([]);
+    for (const n of op.alvo || []) { const s = P.seq[n - 1], a = s && A.nos[s[0]]; if (!a) continue; c.fillStyle = COR[s[1]]; c.strokeStyle = '#140d09'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(a), Y(a), 4, 0, 7); c.fill(); c.stroke(); }
+  }
+  // as duas imagens juntas: de perto e na árvore inteira
+  function par(perto, toda, op) { desenha(perto, { ...op, saiu: v => inteira(toda, { ...op, visto: { x: v.x, y: v.y, w: perto.clientWidth / v.zoom, h: perto.clientHeight / v.zoom } }) }); }
   const AT = { F: 'Força', D: 'Destreza', I: 'Inteligência' };
   function descreve(p) { const n = A && A.nos[p.id]; return { cor: COR[p.conjunto], conj: p.conjunto ? 'Conjunto ' + p.conjunto : 'Vale nos 3 conjuntos', texto: p.atributo ? 'Escolha ' + AT[p.atributo] : n ? n[5].join('. ') || n[3] : '', nome: n && n[3] !== 'Attribute' ? n[3] : '' }; }
-  return { carrega, desenha, descreve, COR, ROM };
+  return { carrega, desenha, inteira, par, descreve, COR, ROM };
 })();

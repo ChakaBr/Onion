@@ -34,6 +34,7 @@ const ctx = () => contexto({ jogo: atual.jogo, build: atual.build, eu: eu(), pre
 function trata(r, cont, origem) {
   const m = eu(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel;
   for (const q of r.equipados || []) guardaEquipado(q, r.equipados);
+  if (r.lista && atual.jogo.sincroniza && atual.jogo.sincroniza(r, m, D().icones || (D().icones = []), atual.build)) E.salva();
   if ((r.itens || []).length > 1 && atual.jogo.comparar) return compara(r);
   if (r.foco) {
     auto.tela = r.inspecao ? 'inspecao' : r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
@@ -54,7 +55,7 @@ function anota(f, v, ms, grupo) {
   const sinal = x => x.nome + '|' + x.atributos.map(a => a.pt).join(); sessao.itens = sessao.itens.filter(x => sinal(x) !== sinal(item)); sessao.itens.unshift({ ...item, bruto: limpaItem(f) }); sessao.itens.length = Math.min(sessao.itens.length, 60); return item;
 }
 const titulo = f => (f.tipo === 'gema' ? f.nome : f.tipo === 'gemaBruta' ? `${f.nome}, nível ${f.nivel}` : f.tipo === 'moeda' ? f.nome + (f.quantidade > 1 ? ` (${f.quantidade})` : '') : f.raridade === 'unico' || !f.base ? f.nome : f.base), escreveAtributo = a => { let i = 0; return a.pt.replace(/#/g, () => { const v = a.valores[i++]; return v == null ? '?' : v.toLocaleString('pt-BR'); }); };
-const limpaItem = f => { const { quadro, painel, ...x } = f; return x; };
+const limpaItem = f => { const { quadro, painel, linha, linhaDela, ...x } = f; return x; };
 function guardaEquipado(f, juntos) {
   if (!f.lugar || f.semIdentificar || (!(f.atributos || []).length && !f.dpsFisico && !f.recupera && !(f.armadura || f.evasao || f.escudo))) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
   if (f.recupera) for (let j = l.length - 1; j >= 0; j--) if (l[j].recupera && l[j].recupera.de === f.recupera.de) l.splice(j, 1);
@@ -102,7 +103,7 @@ function sozinho(b, novos) {
   if (!D().sozinho || !atual.jogo.info.leitura.sozinho || atual.jogo.info.leitura.continua || !status.jogo) return; const mm = D().botaoMenu; if (mm && (b & mm) === mm) { clearTimeout(auto.t); auto.atraso = 0; return; }
   const menu = Date.now() < auto.ate; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | bits(B.R3) | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'inspecao') { quer &= ~(CRUZ | ANALOGICO); } // ali o direcional só anda pelas palavras: a resposta continua na tela
   if (menu && auto.tela === 'passivas') quer &= ~(CRUZ | ANALOGICO | bits(B.A, B.X, B.Y));
-  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? 170 : 480; }
+  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? D().espera || 400 : 480; }
   if (!auto.atraso) return; clearTimeout(auto.t); if (b & (CRUZ | ANALOGICO | bits(B.R3))) return; // ainda segurando: espera soltar para ler o item em que parou
   const vai = () => { if (lendo) { auto.t = setTimeout(vai, 40); return; } auto.atraso = 0; olhar('sozinho'); }; auto.t = setTimeout(vai, auto.atraso);
 }
@@ -119,8 +120,10 @@ function alterna(pag) {
 const resumoBuild = b => ({ id: b.id, nome: b.nome, autor: b.autor || '', jogo: b.jogo, links: b.links || {}, minha: b.minha, habilidades: b.habilidades.length, passivas: b.passivas ? b.passivas.seq.length : 0, falta: b.falta || [], etapas: b.etapas || null, etapa: b.etapa });
 function visao() {
   const b = atual.build, m = eu(), j = atual.jogo; return { versao: app.getVersion(), status: { ...status, idiomas: olho.idiomas, preco: precos.d ? { liga: precos.d.liga, em: precos.d.em, divino: precos.d.divino, n: Object.keys(precos.d.itens).length } : null, precoErro: precos.erro || '' }, cfg: { ...D(), eu: undefined }, nomesBotao: { botao: D().botao ? nomeBotoes(D().botao) : '', botaoMenu: D().botaoMenu ? nomeBotoes(D().botaoMenu) : '' },
-    jogo: j.info, jogos: [...jogos.embutidos(), ...Object.keys(D().jogos)].map(id => jogos.jogo(id, D().jogos).info), builds: builds.de(j.info.id).map(resumoBuild), build: b ? { ...b, arquivo: undefined } : null, eu: m, proximas: proximas(2), faltam: b && j.faltam ? j.faltam(ctx()).slice(0, 12) : [], itens: sessao.itens.map(({ bruto, ...x }) => x), filtro: { ...(b ? b.filtro : {}), ...(b ? D().filtro[b.id] : {}) }, filtroFeito: b ? D()['filtroFeito_' + b.id] || null : null };
+    jogo: j.info, jogos: [...jogos.embutidos(), ...Object.keys(D().jogos)].map(id => jogos.jogo(id, D().jogos).info), builds: builds.de(j.info.id).map(resumoBuild), build: b ? { ...b, arquivo: undefined } : null, eu: m, proximas: proximas(2), faltam: b && j.faltam ? j.faltam(ctx()).slice(0, 12) : [], itens: sessao.itens.map(({ bruto, ...x }) => x), usando: usando(), filtro: { ...(b ? b.filtro : {}), ...(b ? D().filtro[b.id] : {}) }, filtroFeito: b ? D()['filtroFeito_' + b.id] || null : null };
 }
+// o que está em uso, com o que procurar no próximo de cada peça
+function usando() { if (!atual.build) return []; const c = ctx(); return Object.entries(eu().equipado || {}).flatMap(([lugar, l]) => l.map(i => { try { const v = atual.jogo.avaliar({ ...i, lugar, tipo: i.tipo || 'equipamento', equipado: true }, c); return { lugar, nome: i.raridade === 'unico' ? i.nome : i.base || i.nome, v }; } catch { return null; } })).filter(Boolean); }
 let tm; function manda() { clearTimeout(tm); tm = setTimeout(() => { if (painel && !painel.isDestroyed()) painel.webContents.send('visao', visao()); }, 40); }
 const pastaPoe2 = () => path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2');
 function abrirPagina(url, js) { // janela escondida, sem sessão do usuário, só para ler o guia
@@ -133,7 +136,7 @@ function abrirPagina(url, js) { // janela escondida, sem sessão do usuário, s�
 const importador = () => require('./importar');
 const ACOES = {
   visao: () => visao(), olhar: () => olhar('painel'), fechar: () => alterna(), sair: () => { app.isQuitting = true; app.quit(); }, copiar: t => { clipboard.writeText(String(t).slice(0, 5000)); return true; },
-  abrir: u => { if (/^https:\/\//.test(u)) shell.openExternal(u); }, ajuste: ({ k, v }) => { const P = { voz: 'boolean', volume: 'number', segundos: 'number', sozinho: 'boolean', limite: 'number', tecla: 'string', teclaMenu: 'string', botao: 'number', botaoMenu: 'number', tamanho: 'number', primeira: 'boolean', comecarComJogo: 'boolean' }; if (typeof v !== P[k]) return; D()[k] = v; if (/^tecla/.test(k)) teclas(); if (k === 'comecarComJogo' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, args: ['--quieto'] }); E.salva(); manda(); },
+  abrir: u => { if (/^https:\/\//.test(u)) shell.openExternal(u); }, ajuste: ({ k, v }) => { const P = { voz: 'boolean', volume: 'number', segundos: 'number', sozinho: 'boolean', limite: 'number', tecla: 'string', teclaMenu: 'string', botao: 'number', botaoMenu: 'number', tamanho: 'number', espera: 'number', primeira: 'boolean', comecarComJogo: 'boolean' }; if (typeof v !== P[k]) return; D()[k] = v; if (/^tecla/.test(k)) teclas(); if (k === 'comecarComJogo' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, args: ['--quieto'] }); E.salva(); manda(); },
   aprender: k => new Promise(r => { if (!['botao', 'botaoMenu'].includes(k)) return r(null); const t = setTimeout(() => { botoes.aprender = null; r(null); }, 8000); botoes.ouve(m => { clearTimeout(t); D()[k] = m; E.salva(); manda(); r(nomeBotoes(m)); }); }),
   posta: ({ h, s, v }) => { const m = eu(); if (v) m.postas[h + '|' + s] = 1; else delete m.postas[h + '|' + s]; E.salva(); manda(); }, feitas: n => { const m = eu(), t = atual.build && atual.build.passivas ? atual.build.passivas.seq.length : 0; m.feitoAte = Math.max(0, Math.min(t, n | 0)); E.salva(); manda(); },
   usarItem: i => { const it = sessao.itens[i]; if (it && it.bruto.lugar) guardaEquipado(it.bruto); manda(); }, esquecer: () => { eu().equipado = {}; E.salva(); manda(); }, mostrarProximas: () => { alterna(); setTimeout(() => mostra({ tipo: 'passivas', ...proximas() }), 250); },
