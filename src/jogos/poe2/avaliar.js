@@ -1,6 +1,7 @@
 // Decide USA, GUARDA, ANUNCIA (vale orbes), VENDE (para o vendedor) ou NÃO SEI. A build manda primeiro; o preço vem depois.
 const { chave } = require('../../nucleo/texto'), C = require('../../nucleo/comparar'), { buscar } = require('./buscar'), CORTE = require('./dados/cortes.json'), GEMAS = require('./dados/gemas.json');
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'], corte = en => ROMANO[CORTE[en] || 0] || ''; // nível da gema bruta que libera a gema, em romano como no jogo
+const LINHAGEM = new Set(require('./dados/linhagem.json')), origem = en => (CORTE[en] ? '' : LINHAGEM.has(en) ? 'linhagem' : 'fora'); // gema sem nível: de linhagem, ou fora das gemas brutas
 const NOME = { usa: 'USA', guarda: 'GUARDA', vender: 'ANUNCIA', vende: 'VENDE', naosei: 'NÃO SEI' };
 const v = (veredito, motivo, x = {}) => ({ veredito, palavra: NOME[veredito], motivo, ...x });
 const num = n => (Math.round(n * 10) / 10).toLocaleString('pt-BR');
@@ -201,4 +202,4 @@ function precisa(c) {
   const nvs = c.eu.niveisGemas || {}, visto = Object.keys(nvs).length, out = faltam(c).map(s => ({ especie: 'reforco', nivel: CORTE[s.en] || 0 })); if (visto) for (const h of c.build.habilidades) { const t = (GEMAS[h.en] || [])[1]; if (h.quando || !/^(skill|spirit)$/.test(t || '')) continue; out.push({ especie: t === 'spirit' ? 'espirito' : 'habilidade', nivel: nvs[h.en] ? nvs[h.en] + 1 : CORTE[h.en] || 0 }); }
   return out.filter(x => x.nivel > 0);
 }
-module.exports = { avaliar, comparar, nota, faltam, precisa, corte, NOME, chave };
+module.exports = { avaliar, comparar, nota, faltam, precisa, corte, origem, NOME, chave };

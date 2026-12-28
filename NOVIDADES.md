@@ -1,3 +1,11 @@
+**Builds de outras classes: arma, armadura e atributos saem do guia certo.**
+
+- Ao colar o guia de outra classe, o tipo de armadura, a arma e os atributos passam a vir da classe e das habilidades daquele guia. Na 1.3.0, a armadura vinha da build de exemplo.
+- Talismã do Druida, e varinha e cajado das builds de magia, agora são reconhecidos como arma da build.
+- Gema que não sai de gema bruta aparece marcada: **L** é de linhagem e cai pronta; **–** não dá para gravar na versão atual do jogo.
+
+Da versão 1.3.0:
+
 **Filtro do seu jeito, zoom nas duas imagens da árvore, e tudo pronto para qualquer build ou personagem.**
 
 Filtro de itens

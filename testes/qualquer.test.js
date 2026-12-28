@@ -26,6 +26,15 @@ for (const cls of Object.keys(AR.inicios)) test('build de ' + cls + ' funciona i
   for (const x of jogo.precisa(c)) assert.ok(x.nivel > 0); const t = F.criar({}, b, eu, jogo.precisa(c)); assert.equal((t.match(/^Hide/gm) || []).length, 0); assert.ok(F.completa({}, b, eu).defesa.length); assert.doesNotMatch(t, /undefined|NaN/);
 });
 
+test('guia de outra classe não herda nada da build de exemplo', async () => {
+  const faz = (cls, asc, habs) => im.importar(pob(cls, asc, habs, anda(AR.inicios[cls].id, 40)), { abrirPagina: () => null, porEn: jogo.porEn, modelo: minha }), f = b => F.completa({}, b, { nivel: 30 });
+  const r = await faz('Ranger', 'Deadeye', [['Lightning Arrow', ['Lightning Attunement']], ['Ice Shot', ['Cold Attunement']], ['Barrage', []]]); assert.deepEqual(f(r).defesa, ['E']); assert.deepEqual(f(r).armas, ['Bows']); assert.equal(r.equipamento.arma.principal, 'dps_total'); assert.ok(f(r).atributos.includes('destreza') && f(r).atributos.includes('elemental') && !f(r).atributos.includes('corpo')); assert.ok(f(r).pecas.includes('aljava')); assert.ok(!r.equipamento.joia);
+  const s = await faz('Sorceress', 'Stormweaver', [['Spark', ['Lightning Penetration']], ['Fireball', []], ['Orb of Storms', []]]); assert.deepEqual(f(s).defesa, ['S']); assert.deepEqual(f(s).armas, ['Wands', 'Staves']); assert.ok(f(s).atributos.includes('feitico') && f(s).atributos.includes('conjurar') && f(s).atributos.includes('inteligencia') && !f(s).atributos.includes('fisico')); assert.ok(!r.falta.some(x => /arma da build/.test(x)));
+  const d = await faz('Druid', 'Oracle', [['Lunar Assault', []], ['Cross Slash', []], ['Pounce', []]]); assert.deepEqual(f(d).armas, ['Talismans']); const g = await faz('Warrior', 'Titan', [['Earthquake', []], ['Boneshatter', []], ['Rolling Slam', []]]); assert.deepEqual(f(g).defesa, ['A']); assert.equal(g.equipamento.arma.principal, 'dps_fisico');
+  for (const b of [r, s, d, g]) for (const q of Object.values(b.equipamento)) for (const k of Object.keys(q.pesos || {})) assert.ok(ATS.has(k), 'atributo que o jogo não tem: ' + k);
+});
+const ATS = new Set(require('../src/jogos/poe2/dados/atributos.json').map(a => a[1]));
+
 const partes = t => t.split(/^(?=(?:Show|Hide)\b)/m).filter(x => /^(Show|Hide) # Onion/.test(x));
 test('filtro: só usa classes que o jogo conhece', () => { const base = fs.readFileSync(path.join(__dirname, '../src/jogos/poe2/filtro/base.filter'), 'utf8'), ok = new Set((base.match(/^\s*#?\s*Class .*/gm) || []).flatMap(l => l.match(/"[^"]+"/g) || [])); for (const a of Object.keys(F.CLASSES)) assert.ok(ok.has(`"${a}"`), a); const t = F.criar({ armas: Object.keys(F.CLASSES), pecas: Object.keys(F.PECAS), defesa: Object.keys(F.DEFESAS), atributos: Object.keys(F.ATRIBUTOS) }, minha, { nivel: 80 }); for (const l of partes(t).join('').match(/^\tClass .*/gm)) for (const c of l.match(/"[^"]+"/g)) assert.ok(ok.has(c), 'classe desconhecida ' + c); });
 test('filtro: só armadura, sem marcar armadura com escudo de energia', () => {
