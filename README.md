@@ -28,8 +28,6 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 
 ![No Mercado de Trocas, a resposta é só do item selecionado](recursos/exemplo-mercado.jpg)
 
-![Três anéis abertos: o melhor para a build e o motivo de cada um](recursos/exemplo-comparacao.jpg)
-
 Também dá para cadastrar **outros jogos** com itens: você diz quais atributos quer e ele compara.
 
 ![As próximas bolinhas em cima da árvore](recursos/exemplo-passivas.jpg)
