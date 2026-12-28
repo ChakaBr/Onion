@@ -40,7 +40,7 @@ function reconhece(nome) { // true: é o personagem da build em uso
   if (ids.length) { trocaNome.n = 0; status.outro = ''; const id = ids.sort((a, b) => (D().eu[b].visto || 0) - (D().eu[a].visto || 0))[0]; D().build[atual.jogo.info.id] = id; escolhe(); E.salva(); manda(); mostra({ tipo: 'recado', titulo: `Agora é ${nome}`, texto: `Troquei para a build dele: ${atual.build.nome}.` }); return 'trocou'; }
   if (status.outro !== nome) { status.outro = nome; manda(); mostra({ tipo: 'recado', titulo: `Personagem novo: ${nome}`, texto: `Abra o Onion${D().botaoMenu ? ' (' + nomeBotoes(D().botaoMenu) + ')' : ''} e diga qual é a build dele. Até lá eu não guardo nada.` }); } return false;
 }
-const capCheia = p => `${p.nome} estourou: ${p.usa} de ${p.tem}. Chegue a ${p.chegar} de ${p.nome} ou tire uma gema ${p.cor}, senão o jogo desliga gema.`;
+const capCheia = p => `${p.nome} estourou: ${p.usa} de ${p.tem}. Chegue a ${p.chegar} de ${p.nome} ou tire uma gema ${p.cor}.`;
 function trata(r, cont, origem) {
   const dele = atual.jogo.info.id === 'poe2' ? reconhece(r.personagem) : true; if (dele === 'trocou') return; const m = dele ? eu() : JSON.parse(JSON.stringify(eu())); if (dele) m.visto = Date.now(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel; if (!dele) { if (status.outro) return; r = { ...r, lista: null, equipados: [] }; }
   for (const q of r.equipados || []) guardaEquipado(q, r.equipados);
@@ -92,7 +92,8 @@ function confereHabilidades(r) {
 }
 function proximas(n = 1) {
   const b = atual.build, m = eu(), p = b && b.passivas; if (!p) return { grupos: [], feito: 0, total: 0 }; const G = p.paradas.filter(g => g[g.length - 1] > m.feitoAte).slice(0, n + 2);
-  return { grupos: G.map(g => g.map(i => { const [id, c, a] = p.seq[i - 1]; return { n: i, id, conjunto: c, atributo: a, livro: i >= (p.livros || 1e9) && c > 0, joia: atual.jogo.joiaPara ? atual.jogo.joiaPara(b, id, m.joias) : null }; })), feito: m.feitoAte, total: p.seq.length };
+  let cap = atual.jogo.estouro ? atual.jogo.estouro(m)[0] : null; // capacidade de gema estourada: o próximo ponto de atributo resolve
+  return { grupos: G.map(g => g.map(i => { let [id, c, a] = p.seq[i - 1], porque = ''; if (a && cap) { a = { s: 'F', d: 'D', i: 'I' }[cap.k]; porque = `para caber a gema ${cap.cor}`; cap = null; } return { n: i, id, conjunto: c, atributo: a, porque, livro: i >= (p.livros || 1e9) && c > 0, joia: atual.jogo.joiaPara ? atual.jogo.joiaPara(b, id, m.joias) : null }; })), feito: m.feitoAte, total: p.seq.length };
 }
 
 // ---------- avisos por cima do jogo ----------

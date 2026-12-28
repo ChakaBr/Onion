@@ -36,6 +36,6 @@ window.Mapa = (() => {
     desenha(perto, { vista, ...op, saiu: v => { op.saiu && op.saiu(v); inteira(toda, { ...op, vistaToda: guarda.toda, visto: v }); } });
   }
   const AT = { F: 'Força', D: 'Destreza', I: 'Inteligência' };
-  function descreve(p) { const n = A && A.nos[p.id]; return { cor: COR[p.conjunto], conj: p.conjunto ? 'Conjunto ' + p.conjunto : 'Vale nos 3 conjuntos', texto: n && n[2] === 'jewel' ? (p.joia ? `Encaixe de joia: ponha ${p.joia.nome} (${p.joia.cor})` : 'Encaixe de joia') : p.atributo ? 'Escolha ' + AT[p.atributo] : n ? n[5].join('. ') || n[3] : '', nome: n && n[3] !== 'Attribute' ? n[3] : '' }; }
+  function descreve(p) { const n = A && A.nos[p.id]; return { cor: COR[p.conjunto], conj: p.conjunto ? 'Conjunto ' + p.conjunto : 'Vale nos 3 conjuntos', texto: n && n[2] === 'jewel' ? (p.joia ? `Encaixe de joia: ponha ${p.joia.nome} (${p.joia.cor})` : 'Encaixe de joia') : p.atributo ? 'Escolha ' + AT[p.atributo] + (p.porque ? ', ' + p.porque : '') : n ? n[5].join('. ') || n[3] : '', nome: n && n[3] !== 'Attribute' ? n[3] : '' }; }
   return { carrega, desenha, inteira, par, descreve, COR, ROM };
 })();
