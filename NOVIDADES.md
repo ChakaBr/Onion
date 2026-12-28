@@ -1,3 +1,10 @@
+**As gemas agora mostram o nível da gema bruta.**
+
+- Antes do nome de cada gema aparece, em romano como no jogo, o nível da gema bruta que libera ela. Vale para as que você tem e para as que faltam, no jogo e no painel.
+- Ao passar por uma Gema de Reforço Bruta, ele lista quais gemas da sua build dá para gravar com ela, e em qual habilidade vão. Antes essa resposta podia sair errada.
+
+Da versão 1.2.1:
+
 **Preços certos: o valor aparece na moeda em que se anuncia.**
 
 - Item barato não mostra mais "menos de 1 Orbe Exaltado". Agora diz, por exemplo, **1 Orbe Real**, 2 Orbes do Caos ou 1 Orbe Divino.

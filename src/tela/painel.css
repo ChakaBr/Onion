@@ -36,3 +36,4 @@ button, input, select { font: inherit; color: inherit; } .bt { background: var(-
 .mapas.grande { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); margin-top: 18px; } .mapas.grande canvas { height: calc(100vh - 390px); min-height: 300px; flex: none; margin-top: 0; max-width: none; }
 .mapas.grande #mapa { margin-top: 0; height: calc(100vh - 390px); }
 .versao { font-size: 20px; } .versao.em-dia, .versao.pronta { color: var(--usa); } .versao.baixando, .versao.procurando { color: var(--mel); } .versao.sem-resposta { color: var(--vende); }
+.nv { display: inline-block; min-width: 1.9em; margin-right: .4em; padding: 0 .3em; border-radius: .2em; background: #000a; box-shadow: inset 0 0 0 1px #ffffff40; color: #fff0c2; font: 700 .82em/1.45 Bricolage, sans-serif; text-align: center; }
