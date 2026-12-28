@@ -8,6 +8,7 @@ async function ler(olho, jogo, pedido) {
   } else r = await olho.pede(base);
   if (r.erro) throw new Error(r.erro); if (r.igual) return { igual: true, ms: r.ms }; if (r.preta) return { preta: true, ms: r.ms };
   let s = jogo.lerTela(r), extra = 0; const regioes = [], pede = o => olho.pede(o);
+  if (jogo.mercado && s.mercadoLista) s = await jogo.mercado(s, r, pede);
   // comparação: cada quadro é relido separado, e todos ganham resposta
   if (jogo.refina && s.geo && s.geo.length > 1) { const t = await jogo.refina(s, r, pede); if (t.itens.length > 1) s = jogo.lerTela(r, t.itens); return fim(t.ms); }
   for (const o of [s.foco, ...(s.equipados || [])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 3)) regioes.push(regiao(o.quadro, r));
@@ -21,6 +22,8 @@ async function ler(olho, jogo, pedido) {
   if (regioes.length) { const t = jogo.lerTela(r); if (bom(t) >= bom(s)) s = t; else r.linhas = antes; }
   // um quadro só, mas com número faltando: a mesma busca nos moldes
   if (jogo.refina && s.geo && s.geo.length === 1 && s.foco && s.foco.tipo === 'equipamento' && (s.foco.perdidas || s.buracos)) { const t = await jogo.refina(s, r, pede), i = t.itens[0]; extra += t.ms; if (i && i.atributos.length >= s.foco.atributos.length && (i.perdidas <= s.foco.perdidas || i.falhas.some(f => f.cega))) { i.equipado = i.equipado || s.foco.equipado; s.foco = i; s.itens = [i]; if (i.equipado) s.equipados = [i]; } }
+  if (jogo.encaixes && s.tela === 'habilidades') s = await jogo.encaixes(s, r, pede);
+  if (r.mercado && s.foco) { s.foco.mercado = { preco: r.mercado.preco || null }; s.itens = []; s.equipados = []; s.foco.equipado = false; }
   return fim(extra);
   function fim(x) { s.ms = r.ms + x; s.idioma = r.idioma; s.x = r.x; s.y = r.y; s.bruto = r; s.comMenu = comMenu || !!s.foco || !!s.tela; s.inspecao = s.inspecao || insp; return s; }
 }

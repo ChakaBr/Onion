@@ -8,6 +8,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | [POE2 AutoBuild](https://github.com/Sinoffate/POE2-AutoBuild) | Árvore de passivas e gemas | MIT |
 | [Path of Building (PoE 2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | Origem dos dados do POE2 AutoBuild | MIT |
 | [NeverSink's filter 2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | Base do filtro de itens | MIT |
+| [Exile UI](https://github.com/Lailloken/Exile-UI) | Até quanto cada atributo chega por nível | MIT |
 | [Electron](https://github.com/electron/electron) e [electron-updater](https://github.com/electron-userland/electron-builder) | Programa e atualização | MIT |
 | Bricolage Grotesque e Atkinson Hyperlegible Next | Letras da interface | SIL OFL 1.1 |
 | [poe.ninja](https://poe.ninja) | Preços | Uso conforme a [documentação da API](https://poe.ninja/docs/api) |
@@ -94,6 +95,30 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2026 NeverSink
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+### Exile UI
+
+MIT License
+
+Copyright (c) 2022 Lailloken
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

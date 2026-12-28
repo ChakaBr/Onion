@@ -1,6 +1,6 @@
-// Decide USA, GUARDA, GUARDA PARA VENDER, VENDE ou NÃO SEI. A build manda primeiro; o preço vem depois.
-const { chave } = require('../../nucleo/texto'), C = require('../../nucleo/comparar');
-const NOME = { usa: 'USA', guarda: 'GUARDA', vender: 'GUARDA PARA VENDER', vende: 'VENDE', naosei: 'NÃO SEI' };
+// Decide USA, GUARDA, ANUNCIA (vale orbes), VENDE (para o vendedor) ou NÃO SEI. A build manda primeiro; o preço vem depois.
+const { chave } = require('../../nucleo/texto'), C = require('../../nucleo/comparar'), { buscar } = require('./buscar');
+const NOME = { usa: 'USA', guarda: 'GUARDA', vender: 'ANUNCIA', vende: 'VENDE', naosei: 'NÃO SEI' };
 const v = (veredito, motivo, x = {}) => ({ veredito, palavra: NOME[veredito], motivo, ...x });
 const num = n => (Math.round(n * 10) / 10).toLocaleString('pt-BR');
 const media = a => a.valores.length > 1 && /Adds # to #/.test(a.en) ? (a.valores[0] + a.valores[1]) / 2 : a.valores[0];
@@ -15,7 +15,7 @@ const LIMITE = { '# to maximum Life': [5, 120], '#% to all Elemental Resistances
 const ARMADURA = ['elmo', 'peitoral', 'luvas', 'botas', 'escudo'];
 // quando o guia da build não fala da peça: comparação simples, e o motivo avisa
 const GERAL = { arma: { titulo: 'Arma', principal: 'dps_total', classes: [] }, frasco: { titulo: 'Frasco', recupera: .1, classes: ['Flask'], pesos: { '#% increased Amount Recovered': 0, '#% increased Recovery rate': .5, '#% of Recovery applied Instantly': .8, '#% increased Charges gained': .5, '#% increased Charges per use': -.5, '#% increased maximum Charges': .3, 'Gains # Charges per Second': 80, '#% Chance to gain a charge when you kill an enemy': .8 } }, patua: { titulo: 'Patuá', classes: ['Charm'], pesos: { '#% increased Charges gained': .5, '#% increased Charges per use': -.5, '#% increased Duration': .5, 'Gains # Charges per Second': 80, '#% Chance to gain a charge when you kill an enemy': .8, '#% increased maximum Charges': .3 } },
-  outra: { pesos: { '# to maximum Life': 1, '#% increased maximum Life': 10, '# to Spirit': 1.6, '#% to all Elemental Resistances': 3.6, '#% to Fire Resistance': 1.2, '#% to Cold Resistance': 1.2, '#% to Lightning Resistance': 1.2, '#% to Chaos Resistance': 1.2, '# to Strength': .9, '# to Dexterity': .9, '# to Intelligence': .9, '# to all Attributes': 2.2, '# to maximum Mana': .3, '#% increased Movement Speed': 5, '#% increased Rarity of Items found': .5 } } };
+  outra: { lugares: ['escudo', 'aljava', 'foco'], pesos: { '# to maximum Life': 1, '#% increased maximum Life': 10, '# to Spirit': 1.6, '#% to all Elemental Resistances': 3.6, '#% to Fire Resistance': 1.2, '#% to Cold Resistance': 1.2, '#% to Lightning Resistance': 1.2, '#% to Chaos Resistance': 1.2, '# to Strength': .9, '# to Dexterity': .9, '# to Intelligence': .9, '# to all Attributes': 2.2, '# to maximum Mana': .3, '#% increased Movement Speed': 5, '#% increased Rarity of Items found': .5 } } };
 
 function nota(item, regra) { // pontos do item para a build, com as parcelas que mais pesam. min e max se afastam quando faltou ler um número
   if (/^dps_/.test(regra.principal)) { const d = (regra.principal === 'dps_total' ? item.dpsTotal : item.dpsFisico) || 0; return { total: d, min: d, max: d || 1e9, partes: [], ...(d ? {} : { duvida: 'Não li o dano desta arma. Feche e abra a comparação de novo.' }) }; }
@@ -42,6 +42,7 @@ function avaliar(it, c) {
   if (!it) return v('naosei', 'Nenhum item na tela. Pare em cima de um item e aperte de novo.');
   const b = c.build, eu = c.eu || {}, preco = it.en || it.categoria === 'UncutSkillGem' ? c.preco(it) : null, caro = preco && preco.exaltado * (it.quantidade || 1) >= (c.limite || 1);
   const P = x => ({ ...x, preco });
+  if (it.mercado) return compra(it, c, P);
   if (it.tipo === 'missao') return v('guarda', 'Item de missão.');
   if (it.tipo === 'moeda') { if (!it.seguro) return v('naosei', 'Não reconheci este item.'); return v('guarda', c.uso[it.en] || (caro ? 'Vale mais do que o seu limite.' : 'Serve para melhorar itens ou trocar.'), P({})); }
   if (it.tipo === 'gemaBruta') return bruta(it, c, P);
@@ -64,30 +65,86 @@ function bruta(it, c, P) {
 }
 const faltam = c => c.build.habilidades.filter(h => !h.quando).flatMap(h => h.suportes.filter(s => !(c.eu.postas || {})[h.en + '|' + s.en]).map(s => ({ ...s, em: h.pt })));
 
+// habilidades que não são gema: de onde elas vêm
+const VEM = [[/^sangue da arena/, 'vem da ascendência Mestre de Armas e fica sempre ligada'], [/^aparar/, 'já vem com a arma'], [/^golpe com espadas?/, 'é o ataque comum da espada'], [/^caminhante das chamas/, 'vem das botas Nascimento da Fúria']], vem = n => (VEM.find(([re]) => re.test(chave(n))) || [])[1];
+const fam = n => grau(n)[0], temNela = l => ((l && l.gemas) || []).filter(g => !g.vazio);
+// as gemas que a build pede numa habilidade, na ordem do guia, e a situação de cada uma
+function pede(h, linha, c, atual) {
+  const postas = c.eu.postas || {}, nela = temNela(linha), out = h.suportes.map(s => {
+    const talvez = nela.find(g => g.semGrau && fam(g.nome) === fam(s.pt)), irma = nela.find(g => g.nome && !g.semGrau && g.en !== s.en && fam(g.nome) === fam(s.pt)), tem = nela.some(g => !g.semGrau && g.en === s.en) || (!talvez && !irma && postas[h.en + '|' + s.en] && (!linha || nela.some(g => !g.nome)));
+    return { pt: s.pt, en: s.en, s: tem ? 'tem' : talvez ? 'talvez' : irma ? 'grau' : 'falta', nota: tem ? '' : talvez ? 'está nela: passe por cima para eu ver o grau' : irma ? `você tem a ${irma.nome}` : '', aqui: !!atual && atual === s.en };
+  });
+  for (const g of nela) if (g.nome && !h.suportes.some(s => s.en === g.en || fam(s.pt) === fam(g.nome))) out.push({ pt: g.nome, en: g.en, s: 'fora', nota: 'não é daqui', aqui: !!atual && atual === (g.en || g.nome) });
+  const n = nela.filter(g => !g.nome).length; if (n) out.push({ pt: n > 1 ? `${n} gemas que ainda não conheço` : '1 gema que ainda não conheço', s: 'talvez', nota: `passe por cima ${n > 1 ? 'delas' : 'dela'} uma vez` }); return out;
+}
+const contagem = l => { const t = l.filter(g => g.en && g.s !== 'fora').length, f = l.filter(g => g.s === 'falta' || g.s === 'grau').length, x = l.some(g => !g.en && g.s === 'talvez'); return !t ? 'O guia não pede gemas nela.' : x ? `Já vi ${t - f} de ${t} gemas:` : f ? `Falta${f > 1 ? 'm' : ''} ${f} de ${t} gemas:` : 'Todas as gemas da build estão nela:'; };
+const NAO = 'NÃO É DA BUILD', naoE = (motivo, x) => ({ ...v('vende', motivo, x), palavra: NAO }), junta = (...l) => l.filter(Boolean).join(' ');
+
+function habilidade(it, c, P) {
+  const h = c.build.habilidades.find(x => (it.en ? x.en === it.en : false)), linha = it.linha || null;
+  if (!h) { // fora da build, ou uma que vem de outro lugar: diz de onde vem e o destino das gemas que estão nela
+    const o = vem(it.nome), nela = temNela(linha).filter(g => g.nome).map(g => { const vai = c.build.habilidades.filter(x => x.suportes.some(s => s.en === g.en || (g.semGrau && fam(s.pt) === fam(g.nome)))); return { pt: g.nome, en: g.en, s: vai.length ? 'grau' : 'fora', nota: vai.length ? 'a build usa em ' + C.lista(vai.map(x => x.pt)) : 'a build não usa' }; }), x = P({ gemas: nela });
+    return o ? { ...v('guarda', junta(`${it.nome} ${o}.`, 'O guia não pede gemas nela.', nela.length && 'O que está nela:'), x), palavra: 'DEIXE ASSIM' } : naoE(junta('O guia não usa esta habilidade.', nela.length && 'O que está nela:'), x);
+  }
+  const g = pede(h, linha, c); return v('usa', junta(h.conjunto && `Conjunto ${h.conjunto}.`, h.quando && h.quando + '.', contagem(g)), P({ onde: [h.en], gemas: g }));
+}
 function gema(it, c, P) {
-  const b = c.build, onde = b.habilidades.filter(h => h.suportes.some(s => s.en === it.en)), postas = c.eu.postas || {};
-  if (!it.suporte) {
-    const h = b.habilidades.find(x => x.en === it.en); if (!h) return v('vende', 'A build não usa esta habilidade.', P({}));
-    return v('usa', `${h.botao ? 'Botão ' + h.botao + '. ' : ''}${h.conjunto ? 'Conjunto ' + h.conjunto + '. ' : ''}${h.quando || 'Faz parte da build.'}`, P({ onde: [h.en] }));
+  if (!it.suporte) return habilidade(it, c, P);
+  const b = c.build, usa = b.habilidades.filter(h => h.suportes.some(s => s.en === it.en)), postas = c.eu.postas || {}, [nome, g] = grau(it.nome), irmas = b.habilidades.flatMap(h => h.suportes.filter(s => s.en !== it.en && grau(s.pt)[0] === nome).map(s => [h, s])), dito = h => h.pt + (h.quando ? ' (mais tarde)' : '');
+  const outro = usa.filter(h => !it.em || h.en !== it.em.en), leva = outro.length ? `${nome} é da build em ${C.lista(outro.map(dito))}.` : '', precisa = outro.filter(h => !postas[h.en + '|' + it.en] && !h.quando);
+  if (it.em) { // está encaixada: a resposta fala da habilidade em que ela está
+    const h = b.habilidades.find(x => x.en && x.en === it.em.en), onde = it.em.nome;
+    if (!h || !h.suportes.length) { // o guia não pede nada ali: só vale tirar se outra habilidade precisa dela
+      const o = !h && vem(onde), sobre = h ? `Está em ${onde}, e o guia não pede gemas lá.` : `Está em ${onde}, que ${o || 'a build não usa'}.`;
+      return precisa.length ? { ...v('vender', junta(sobre, `Leve para ${C.lista(precisa.map(dito))}, que precisa dela.`), P({})), palavra: 'TROCA' } : usa.length ? { ...v('guarda', junta(sobre, 'Pode ficar: a build já tem a dela.'), P({})), palavra: 'PODE FICAR' } : naoE(junta(sobre, 'A build não usa esta gema em nenhuma habilidade.', (h || o) && 'Pode ficar aí, não atrapalha.'), P({}));
+    }
+    const l = pede(h, it.linhaDela, c, it.en || it.nome); if (usa.includes(h)) return { ...v('usa', `Certa em ${h.pt}. ${contagem(l)}`, P({ onde: [h.en], gemas: l, posta: h.en + '|' + it.en })), palavra: 'CERTO' };
+    const ir = irmas.find(([x]) => x === h); if (ir) { const q = grau(ir[1].pt)[1]; return g > q ? { ...v('usa', `Em ${h.pt}, é melhor que a ${ir[1].pt} do guia. ${contagem(l)}`, P({ gemas: l })), palavra: 'CERTO' } : { ...v('guarda', `Em ${h.pt}, serve por enquanto. Troque pela ${ir[1].pt} quando achar. ${contagem(l)}`, P({ gemas: l })), palavra: 'POR ENQUANTO' }; }
+    const falta = l.filter(x => x.s === 'falta' && x.en).map(x => x.pt); return { ...v('vende', junta(`Em ${h.pt}, tire esta${falta.length ? ` e ponha ${falta[0]}.` : ': o guia não pede outra no lugar.'}`, leva, contagem(l)), P({ gemas: l })), palavra: 'TROCA' };
   }
-  if (onde.length) {
-    const livre = onde.filter(h => !postas[h.en + '|' + it.en]);
-    if (it.encaixada) return { ...v('usa', 'É da build: vai em ' + onde.map(h => h.pt).join(' e em ') + '.', P({ onde: onde.map(h => h.en), posta: onde.length === 1 ? onde[0].en + '|' + it.en : null })), palavra: 'CERTO' };
-    if (livre.length) return v('usa', 'Vai em ' + livre.map(h => h.pt + (h.quando ? ' (mais tarde)' : '')).join(' e em ') + '.', P({ onde: livre.map(h => h.en) }));
-    return v('guarda', 'Já está em uso. Esta fica de reserva.', P({}));
-  }
-  const [nome, g] = grau(it.nome), irma = b.habilidades.flatMap(h => h.suportes.filter(s => grau(s.pt)[0] === nome).map(s => [h, s]))[0];
-  if (irma) { const q = grau(irma[1].pt)[1]; return g > q ? v('usa', `Melhor que a ${irma[1].pt} que vai em ${irma[0].pt}.`, P({ onde: [irma[0].en] })) : postas[irma[0].en + '|' + irma[1].en] ? v('vende', `Você já tem a ${irma[1].pt}.`, P({})) : v('usa', `Serve em ${irma[0].pt} até achar a ${irma[1].pt}.`, P({ onde: [irma[0].en] })); }
-  if (it.encaixada) { const f = faltam(c).slice(0, 2).map(s => s.pt); return { ...v('vende', 'Não é da build.' + (f.length ? ` No lugar dela, procure ${f.join(' ou ')}.` : ''), P({})), palavra: 'TROCA' }; }
-  return v('vende', 'A build não usa esta gema.', P({}));
+  if (usa.length) { const l = usa.map(h => ({ pt: h.pt, en: h.en, s: postas[h.en + '|' + it.en] ? 'tem' : 'falta', nota: (postas[h.en + '|' + it.en] ? 'já está nela' : 'falta nela') + (h.quando ? ', mais tarde' : '') })), falta = l.some(x => x.s === 'falta'); return falta ? v('usa', 'É da build. Vai em:', P({ onde: usa.map(h => h.en), gemas: l })) : v('guarda', 'É da build e já está em uso. Esta fica de reserva.', P({ gemas: l })); }
+  if (irmas.length) { const [h, s] = irmas.find(([h, s]) => !postas[h.en + '|' + s.en]) || irmas[0], q = grau(s.pt)[1]; return g > q ? v('usa', `Melhor que a ${s.pt} que vai em ${h.pt}.`, P({ onde: [h.en] })) : postas[h.en + '|' + s.en] ? naoE(`Você já tem a ${s.pt} em ${h.pt}, que é melhor.`, P({})) : { ...v('usa', `Vai em ${h.pt} até você achar a ${s.pt}.`, P({ onde: [h.en] })), palavra: 'USA POR ENQUANTO' }; }
+  const p = P({}).preco; return p && p.exaltado >= (c.limite || 1) ? v('vender', 'Não é da build. Venda para outros jogadores, por orbes.', P({})) : naoE('Nenhuma habilidade da build usa esta gema.', P({}));
 }
 
 const preco = (c, it) => c.preco(it);
+// Mercado de Trocas: vale comprar? Compara com o que está em uso e mostra o que se ganha e o que se perde
+const SIM = 'COMPRE', NEM = 'NÃO COMPRE';
+const unicoForte = (u, eu) => u.raridade === 'unico' && !(u.nivel && eu.nivel && eu.nivel - u.nivel >= 12); // único de nível muito baixo já não segura o lugar pelo efeito
+function mudancas(novo, velho, r) {
+  if (/^dps_/.test(r.principal)) { const d = novo.total - velho.total; return [{ pt: `${d > 0 ? '+' : '−'}${num(Math.abs(Math.round(d)))} de dano ${r.principal === 'dps_fisico' ? 'físico ' : ''}por segundo`, s: d > 0 ? 'tem' : 'fora', nota: `${num(Math.round(novo.total))} contra ${num(Math.round(velho.total))}` }]; }
+  const k = new Map(); for (const [l, q] of [[novo, 0], [velho, 1]]) for (const p of l.partes) { const o = k.get(p.k) || { p, v: [0, 0], n: [0, 0] }; o.v[q] = p.valor; o.n[q] = p.pontos; k.set(p.k, o); }
+  return [...k.values()].map(o => ({ ...o, d: o.n[0] - o.n[1] })).filter(o => Math.abs(o.d) > .5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).sort((a, b) => b.d - a.d).map(o => { const d = o.v[0] - o.v[1]; return { pt: `${d > 0 ? '+' : '−'}${num(Math.abs(d))}${o.p.pc ? '%' : ''} ${o.p.rotulo}`, s: o.d > 0 ? 'tem' : 'fora', nota: `${num(o.v[0])} contra ${num(o.v[1])}` }; });
+}
+function compra(it, c, P) {
+  const sim = (m, x) => ({ ...v('usa', m, P(x || {})), palavra: SIM }), nao = (m, x) => ({ ...v('vende', m, P(x || {})), palavra: NEM }), b = c.build, eu = c.eu || {}, lib = { ...it, mercado: null, equipado: false };
+  if (it.tipo !== 'equipamento') { const r = avaliar(lib, c); return r.veredito === 'usa' ? { ...r, palavra: SIM } : /NÃO É DA BUILD/.test(r.palavra) || r.veredito === 'vende' ? { ...r, veredito: 'vende', palavra: NEM } : r; }
+  if (it.semIdentificar) return semNome(); const regra = Object.entries(b.equipamento || {}).find(([, r]) => r.classes.includes(it.categoria)), livre = GERAL[it.lugar] || (GERAL.outra.lugares.includes(it.lugar) ? GERAL.outra : null);
+  if (!regra && (!livre || it.lugar === 'arma' || ((b.equipamento || {}).arma && it.lugar === 'escudo'))) return nao(b.equipamento && b.equipamento.arma && /arma|escudo/.test(it.lugar) ? `A build usa ${b.equipamento.arma.titulo.toLowerCase()}.` : 'A build não usa este tipo de item.');
+  const [lugar, r] = regra || [it.lugar, livre], n = nota(it, r), nm = r.titulo || it.lugar || 'item'; if (n.duvida && n.max - n.min > 40) return v('naosei', 'Não li todos os números. Saia e volte ao item.');
+  const mesmo = u => it.categoria !== 'Flask' || !it.recupera || !u.recupera || u.recupera.de === it.recupera.de, usados = ((eu.equipado || {})[lugar] || []).filter(mesmo); if (lugar === 'joia') { const p = n.partes.filter(x => x.pontos > 0); return n.total >= (r.minimo || 20) ? sim(`Ajuda a build: ${C.lista(p.slice(0, 2).map(x => x.pt))}.`) : nao(p.length ? `Ajuda pouco: ${p[0].pt}.` : 'Nada nela ajuda a build.'); }
+  if (!usados.length) return v('naosei', `Ainda não sei qual ${nm.toLowerCase()} você usa. Passe uma vez pelo que está equipado e volte aqui.`, P({}));
+  const pior = usados.map(u => ({ u, n: nota(u, r) })).sort((x, y) => x.n.total - y.n.total)[0], dif = pior.n.total ? (n.total / pior.n.total - 1) * 100 : 100, seu = pior.u.raridade === 'magico' || pior.u.raridade === 'normal' ? pior.u.base || pior.u.nome : pior.u.nome || nm, x = { comparar: { novo: n.total, atual: pior.n.total, dif, nome: seu, partes: n.partes.slice(0, 3) }, troca: mudancas(n, pior.n, r) };
+  const contra = usados.length > 1 ? `Contra o mais fraco dos seus, ${seu}:` : `Contra o seu, ${seu}:`; if (it.nivel && eu.nivel && it.nivel > eu.nivel) return nao(`Só no nível ${it.nivel}, e você é ${eu.nivel}. ${contra}`, x); if (dif > 3) return unicoForte(pior.u, eu) && lugar !== 'arma' ? { ...sim(`Mais atributos, mas o seu é único: confira o efeito dele antes. ${contra}`, x), veredito: 'guarda', palavra: 'CONFIRA' } : sim(contra, x); return nao(dif > -3 ? `É quase igual ao que você já tem. ${contra}` : contra, x);
+}
+// o que está em uso: serve ou já ficou fraco, e o que procurar no próximo
+const UM = { arma: 'uma arma', botas: 'umas botas', luvas: 'umas luvas', aljava: 'uma aljava' }, um = l => UM[l] || 'um ' + l;
+function emUso(it, lugar, r, c, P) {
+  const eu = c.eu || {}, n = nota(it, r), nv = eu.nivel || it.nivel || 0, X = x => P({ salvar: true, emUso: true, lugar, nota: n.total, ...x }), arma = /^dps_/.test(r.principal);
+  if (it.categoria === 'Flask' || it.categoria === 'Charm') { const velho = it.nivel && nv - it.nivel >= 14, l = it.categoria === 'Flask' ? [{ pt: `Frasco de ${(it.recupera || {}).de || 'vida'} de nível mais alto`, s: 'falta', nota: it.nivel ? `o seu é de nível ${it.nivel}` : '' }, { pt: 'Quantidade recuperada aumentada', en: '#% increased Amount Recovered' }, { pt: 'Cargas por segundo', en: 'Gains # Charges per Second' }, { pt: 'Cargas recebidas aumentadas', en: '#% increased Charges gained' }] : [{ pt: 'Cargas recebidas aumentadas', en: '#% increased Charges gained' }, { pt: 'Duração aumentada', en: '#% increased Duration' }, { pt: 'Cargas gastas por uso reduzidas', en: '#% increased Charges per use' }]; for (const o of l) if (!o.s) o.s = (it.atributos || []).some(a => a.en === o.en) ? 'tem' : 'falta'; return velho && it.categoria === 'Flask' ? { ...v('vender', `É de nível ${it.nivel} e você já é ${nv}. Busque um com:`, X({ busca: l, forca: .3 })), palavra: 'TROCA' } : v('usa', 'Está em uso. No próximo, busque:', X({ busca: l })); }
+  const { lista, ideal } = buscar(it, lugar, r, nv, c.pt || (e => e), media); // parte: quanto do bom para o nível ela já entrega. Arma perde força a cada nível; com 10 de diferença já é hora de trocar
+  if (arma) { const d = n.total, outra = Math.max(0, ...((eu.equipado || {})[lugar] || []).map(u => nota(u, r).total)); lista.unshift({ pt: `Dano ${r.principal === 'dps_fisico' ? 'Físico ' : ''}por Segundo: ${num(Math.ceil(Math.max(d * 1.15 * 1.025 ** Math.max(0, nv - (it.nivel || nv) - 5), outra) / 5) * 5)} ou mais`, s: 'falta', nota: d ? `esta tem ${num(Math.round(d))}` : '' }); }
+  const parte = arma ? (it.nivel && nv ? 1 - Math.max(0, nv - it.nivel - 4) / 9 : 1) : ideal ? n.total / ideal : 1, velho = it.nivel && nv - it.nivel >= (arma ? 10 : 12) ? `É de nível ${it.nivel} e você já é ${nv}. ` : '';
+  if (!lista.length) return v('usa', 'Está em uso e serve para a build.', X({}));
+  if (it.raridade === 'unico' && !arma) return v('usa', velho ? `É único, mas de nível ${it.nivel}, e você já é ${nv}. Ainda serve. Para melhorar, busque ${um(lugar)} com:` : `É único: confira o efeito dele antes de trocar. Para passar dele, busque ${um(lugar)} com:`, X({ busca: lista }));
+  if (parte < .34) return { ...v('vender', `${velho || `Fraco para o nível ${nv}. `}Busque ${um(lugar)} com:`, X({ busca: lista, forca: parte })), palavra: 'TROCA' };
+  return v('usa', `${parte >= .85 ? 'Muito bom para a build. Só troque por mais que isto:' : `${velho ? velho + 'Ainda serve. ' : 'Bom para a build. '}Para melhorar, busque ${um(lugar)} com:`}`, X({ busca: lista }));
+}
 function equipamento(it, c, P, caro) {
   const b = c.build, eu = c.eu, regra = Object.entries(b.equipamento || {}).find(([, r]) => r.classes.includes(it.categoria)), at = chamaAtencao(it);
-  const vender = extra => caro ? v('vender', extra || 'Vale mais do que o seu limite.', P({ comparar: extra && extra.comparar })) : at.p >= 3 ? v('vender', `Tem ${at.pq.slice(0, 2).join(' e ')}. Segure Y para ver o preço no jogo.`, P({})) : null;
+  const vender = extra => caro ? v('vender', extra || 'Venda para outros jogadores, por orbes.', P({ comparar: extra && extra.comparar })) : at.p >= 3 ? v('vender', `Tem ${at.pq.slice(0, 2).join(' e ')}. Segure Y para ver o preço no jogo.`, P({})) : null;
   if (!regra) {
-    if (it.equipado && (it.categoria === 'Charm' || it.categoria === 'Flask')) return v('usa', 'É o que você está usando. Guardei para comparar com os próximos.', P({ salvar: true, lugar: it.lugar }));
+    if (it.equipado && (it.categoria === 'Charm' || it.categoria === 'Flask' || GERAL.outra.lugares.includes(it.lugar))) return emUso(it, it.lugar, GERAL[it.lugar] || GERAL.outra, c, P);
     if (it.categoria === 'Charm') { const q = (b.filtro.patuas || []).some(x => c.base(x) === it.base); if (q) return v('guarda', 'Patuá que a build aproveita.', P({})); return vender() || v('naosei', 'O guia não diz qual patuá usar. Escolha pelo efeito.', P({})); }
     if (it.categoria === 'Flask') { // vida com vida, mana com mana
       const meus = ((eu.equipado || {}).frasco || []).filter(u => !it.recupera || !u.recupera || u.recupera.de === it.recupera.de); if (!it.recupera) return vender() || v('naosei', 'Não li quanto este frasco recupera. Saia e volte ao item.'); if (!meus.length) return vender() || v('naosei', 'Passe uma vez pelo frasco que está em uso, para eu comparar.');
@@ -96,7 +153,7 @@ function equipamento(it, c, P, caro) {
     return vender() || (it.seguro ? v('vende', it.lugar === 'arma' || it.lugar === 'escudo' ? 'A build usa ' + (b.equipamento.arma ? b.equipamento.arma.titulo.toLowerCase() : 'outra arma') + '.' : 'A build não usa este tipo de item.', P({})) : v('naosei', 'Não li o item direito. Saia e volte ao item.'));
   }
   const [lugar, r] = regra, n = nota(it, r), usados = (eu.equipado || {})[lugar] || [];
-  if (it.equipado) return v('usa', 'É o que você está usando. Guardei para comparar com os próximos.', P({ salvar: true, lugar, nota: n.total }));
+  if (it.equipado) return emUso(it, lugar, r, c, P);
   if (r.principal === 'dps_fisico' && !it.dpsFisico) return v('naosei', 'Não li o dano da arma. Saia e volte ao item.');
   if (lugar === 'joia') { const p = n.partes[0]; if (n.total >= (r.minimo || 20)) return v('guarda', `Serve na árvore: ${p.pt}.`, P({ nota: n.total })); if (p) return v('guarda', `Ajuda um pouco: ${p.pt}. Troque quando achar melhor.`, P({ nota: n.total })); return vender() || v('vende', 'Nada nela ajuda a build.', P({})); }
   if ((it.falhas ? n.max - n.min > 40 : it.perdidas > 1) && r.principal !== 'dps_fisico') return v('naosei', 'Não li todos os atributos. Saia e volte ao item.');
@@ -104,7 +161,7 @@ function equipamento(it, c, P, caro) {
   if (!usados.length) return vender() || v('naosei', `Ainda não sei qual ${r.titulo.toLowerCase()} você usa. Passe uma vez pelo que está equipado.`, P({ nota: n.total }));
   const pior = usados.map(u => ({ u, n: nota(u, r).total })).sort((x, y) => x.n - y.n)[0], dif = pior.n ? (n.total / pior.n - 1) * 100 : 100, comparar = { novo: n.total, atual: pior.n, dif, nome: pior.u.nome, unidade: r.principal === 'dps_fisico' ? 'dano físico por segundo' : 'pontos para a build', partes: n.partes.slice(0, 3) };
   const nm = r.principal === 'dps_fisico' ? `${Math.round(n.total)} de dano físico por segundo, contra ${Math.round(pior.n)} da sua.` : dif > 0 ? `Melhor que o seu ${pior.u.nome || r.titulo}: ${n.partes.slice(0, 2).map(p => p.pt).join(' e ')}.` : `O seu ${pior.u.nome || r.titulo} é melhor para a build.`;
-  if (dif > 3) { if (it.nivel && eu.nivel && it.nivel > eu.nivel) return v('guarda', `Só no nível ${it.nivel}. ${nm}`, P({ comparar })); if (pior.u.raridade === 'unico' && lugar !== 'arma') return v('guarda', `Mais atributos que o seu ${pior.u.nome}, mas ele é único. Confira o efeito dele antes de trocar.`, P({ comparar })); return v('usa', nm, P({ comparar })); }
+  if (dif > 3) { if (it.nivel && eu.nivel && it.nivel > eu.nivel) return v('guarda', `Só no nível ${it.nivel}. ${nm}`, P({ comparar })); if (unicoForte(pior.u, eu) && lugar !== 'arma') return v('guarda', `Mais atributos que o seu ${pior.u.nome}, mas ele é único. Confira o efeito dele antes de trocar.`, P({ comparar })); return v('usa', nm, P({ comparar })); }
   return vender(nm) || v('vende', nm, P({ comparar }));
 }
 
@@ -121,7 +178,7 @@ function comparar(itens, c) {
       nome, unidade: arma ? 'de dano ' + (r.principal === 'dps_fisico' ? 'físico ' : '') + 'por segundo' : '', nota: it => { const n = nota(it, r); if (pede(it)) { n.partes.unshift({ k: 'guia', pontos: 200, valor: 1, texto: 'o efeito que o guia pede' }); n.total += 200; n.min += 200; n.max += 200; } return n; },
       impede: it => (it.semIdentificar ? 'Identifique antes de decidir.' : r.classes.length && !r.classes.includes(it.categoria) ? `A build usa ${r.titulo.toLowerCase()}.` : ''),
       espera: it => (it.nivel && eu.nivel && it.nivel > eu.nivel ? `Só no nível ${it.nivel}.` : it.naoPode ? 'Faltam atributos para usar: estão em vermelho no quadro.' : ''),
-      aviso: (a, u) => (u.raridade === 'unico' && !arma ? 'Mas o seu é único: confira o efeito dele antes de trocar.' : ''), sozinho: it => avaliar(it, c),
+      aviso: (a, u) => (unicoForte(u, eu) && !arma ? 'Mas o seu é único: confira o efeito dele antes de trocar.' : ''), sozinho: it => avaliar(it, c),
       guardado: () => { const u = ((eu.equipado || {})[lugar] || []).map(x => nota(x, r)).sort((x, y) => x.total - y.total)[0]; return u && u.total ? u : null; },
       perdeu: (it, motivo, fora, seu) => {
         if (it.semIdentificar) return semNome(); const at = chamaAtencao(it); if (caro(it)) return v('vender', motivo); if (at.p >= 3) return v('vender', `${motivo} Mas tem ${at.pq.slice(0, 2).join(' e ')}: segure Y para ver o preço.`);

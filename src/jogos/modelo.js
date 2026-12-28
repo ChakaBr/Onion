@@ -33,7 +33,7 @@ module.exports = def => {
     },
     avaliar(it, c) {
       if (!it) return v('naosei', 'Nenhum item reconhecido na tela.'); const n = nota(it), us = ((c.eu.equipado || {})[it.lugar]) || [];
-      if (it.equipado) return v('usa', 'É o que você está usando. Guardei para comparar.', { salvar: true, lugar: it.lugar, nota: n.total });
+      if (it.equipado) { const busca = [...def.atributos].sort((a, b) => (+b.peso || 1) - (+a.peso || 1)).slice(0, 5).map(a => { const x = it.atributos.find(y => y.en === a.nome); return { pt: a.nome, s: x ? 'tem' : 'falta', nota: x ? `o seu tem ${n1(x.valores[0])}` : '' }; }); return v('usa', 'Está em uso. No próximo, busque mais de:', { salvar: true, lugar: it.lugar, nota: n.total, busca }); }
       if (!us.length) return v('naosei', 'Ainda não sei o que você usa' + (it.categoria ? ' em ' + it.categoria : '') + '. Passe uma vez pelo equipado.', { nota: n.total, salvarManual: true, lugar: it.lugar });
       const p = us.map(u => ({ u, n: nota(u).total })).sort((a, b) => a.n - b.n)[0], dif = p.n ? (n.total / p.n - 1) * 100 : 100, comparar = { novo: n.total, atual: p.n, dif, nome: p.u.nome, unidade: 'pontos para a build', partes: n.partes.slice(0, 3) };
       if (dif > 3) return v('usa', `Melhor que o seu: ${n.partes.slice(0, 2).map(x => x.pt).join(' e ')}.`, { comparar });

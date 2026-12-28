@@ -1,6 +1,6 @@
 ![Onion, uma camada acima do jogo](recursos/onion-banner.png)
 
-O Onion ajuda você a seguir uma build enquanto joga. Abra o inventário ou o baú e passe pelos itens com o controle: a resposta aparece sozinha em volta de cada um. **USA**, **GUARDA**, **GUARDA PARA VENDER** ou **VENDE**, com o motivo e o valor em orbes.
+O Onion ajuda você a seguir uma build enquanto joga. Abra o inventário ou o baú e passe pelos itens com o controle: a resposta aparece sozinha em volta de cada um. **USA**, **GUARDA**, **ANUNCIA** (para outros jogadores, por orbes) ou **VENDE** (no vendedor da cidade, por ouro), com o motivo e o valor.
 
 Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você.
 
@@ -12,14 +12,21 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 
 - **Itens:** compara com o que você usa e decide pela sua build.
 - **Comparação:** abriu dois, três ou mais quadros lado a lado, ele marca o melhor para a build e escreve o motivo em cada um. Vale para qualquer peça: anel, arma, bota, elmo, frasco.
-- **Habilidades:** mostra quais gemas estão certas, quais trocar e o que falta.
-- **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo.
+- **O que buscar:** no item em uso, diz se ele ainda serve e o que procurar no próximo, com o valor certo para o seu nível.
+- **Hora de trocar:** avisa na cidade quando uma peça ficou fraca.
+- **Mercado de Trocas:** olha o item selecionado e diz COMPRE ou NÃO COMPRE, com o que você ganha e o que perde.
+- **Habilidades:** ao selecionar uma, mostra as gemas da build em ordem, com destaque nas que já estão nela. Reconhece as gemas encaixadas pelo desenho.
+- **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo, de perto e na árvore inteira.
 - **Filtro de itens:** cria e aplica o filtro da build. Por padrão nada some do chão.
 - **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building.
 - **Planejador do jogo:** envia a build para o planejador que já vem no Path of Exile 2.
 - **Preços:** valor de orbes, gemas brutas e únicos, atualizado a cada 2 horas.
 
 ![Três anéis abertos: o melhor para a build e o motivo de cada um](recursos/exemplo-comparacao.jpg)
+
+![As gemas da habilidade: verde já está nela, dourado falta](recursos/exemplo-habilidades.jpg)
+
+![No Mercado de Trocas, a resposta é só do item selecionado](recursos/exemplo-mercado.jpg)
 
 Também dá para cadastrar **outros jogos** com itens: você diz quais atributos quer e ele compara.
 
