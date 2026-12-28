@@ -7,7 +7,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.setAppUserModelId('br.com.chaka.onion'); app.setName('Onion');
 
 let E, builds, olho, registro, precos, painel, aviso, bandeja, atual = { jogo: null, build: null }, sessao = { itens: [], conferidas: {}, conferidaEm: 0 }, lendo = false, continuo = null, janelaJogo = null, status = { olho: 'abrindo', controle: false, jogo: false, tela: '', atualizacao: '', aviso: '' };
-const D = () => E.d, eu = () => E.eu(atual.build), exeOlho = () => (process.platform === 'win32' ? [path.join(app.isPackaged ? process.resourcesPath : RAIZ, 'olho', app.isPackaged ? '' : 'bin/saida', 'onion-olho.exe')] : [process.execPath, [path.join(RAIZ, 'testes', 'olho-falso.js')]]);
+const D = () => E.d, eu = () => E.eu(atual.build), exeOlho = () => (TESTE && process.env.ONION_OLHO && !app.isPackaged ? [process.env.ONION_OLHO] : process.platform === 'win32' ? [path.join(app.isPackaged ? process.resourcesPath : RAIZ, 'olho', app.isPackaged ? '' : 'bin/saida', 'onion-olho.exe')] : [process.execPath, [path.join(RAIZ, 'testes', 'olho-falso.js')]]);
 
 function escolhe() { // jogo e build ativos
   const j = jogos.jogo(D().jogo, D().jogos) || jogos.jogo('poe2'); atual.jogo = j; const l = builds.de(j.info.id); atual.build = builds.pega(D().build[j.info.id]) || l[0] || null; if (atual.build && atual.build.jogo !== j.info.id) atual.build = l[0] || null;
