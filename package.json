@@ -1,6 +1,6 @@
 {
   "name": "onion",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Assistente de builds que roda uma camada acima do jogo",
   "main": "src/main/principal.js",
   "scripts": {

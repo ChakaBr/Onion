@@ -29,7 +29,8 @@ async function quantidade(ls, H, pede) {
   let t0 = 0, t1 = 0; for (let y = y0; y < y1; y++) { let m = 0; for (let i = num[0][0]; i <= num.at(-1)[1]; i++) m = Math.max(m, g[y * W + i]); if (m > topo * .5) { t0 = t0 || y; t1 = y + 1; } } const alt = (t1 - t0) / .674; // os algarismos ocupam 67% da altura do molde
   const alto = t1 - t0, tinta = (i, y) => g[y * W + i] > topo * .42, haste = (u, v) => { // só o 1 tem um traço de cima a baixo e nada ao lado dele na metade de baixo
     const xs = Array.from({ length: v - u + 1 }, (_, i) => u + i), ys = Array.from({ length: alto }, (_, y) => t0 + y); return xs.some(i => ys.filter(y => tinta(i, y)).length >= alto * .87) && ys.slice(Math.floor(alto * .5), Math.floor(alto * .85)).every(y => xs.filter(i => tinta(i, y)).length <= alto * .42); };
-  const ds = DIG.le(im, t0 - alt * .1475, alt).map(o => ({ t: o.texto.replace(/ /g, ''), s: o.soma })).filter(o => /^[1-9]\d*$/.test(o.t) && o.t.length === num.length && num.every(([u, v], i) => (o.t[i] === '1') === haste(u, v))); return ds.length && !(ds[1] && ds[1].s > ds[0].s * .97) ? { n: +ds[0].t } : null; // dois números quase empatados: não arrisca
+  const vale = num.flatMap(q => (q[1] - q[0] + 1 > alto * 1.1 ? [null, null] : [q])); // dois algarismos colados viram um traço largo
+  const ds = DIG.le(im, t0 - alt * .1475, alt).map(o => ({ t: o.texto.replace(/ /g, ''), s: o.soma })).filter(o => /^[1-9]\d*$/.test(o.t) && o.t.length === vale.length && vale.every((q, i) => !q || (o.t[i] === '1') === haste(...q))); return ds.length && !(ds[1] && ds[1].s > ds[0].s * .97) ? { n: +ds[0].t } : null; // dois números quase empatados: não arrisca
 }
 const inspecao = (ls, H) => ls.some(l => l.y > H * .85 && (semelhanca(chave(l.t), 'modo de inspecao') > .72 || /expandir|informacoes avancadas/.test(chave(l.t))));
 module.exports = { quantidade, inspecao, onde, moldura, dentro, custo, titulo };

@@ -1,3 +1,12 @@
+**No Mercado de Trocas, o preço entra na resposta.**
+
+- Antes, **COMPRE** queria dizer só "é melhor que a sua". Agora o Onion também lê quanto pedem e mostra: "Pedem 1 Orbe Divino (uns 350 Exaltados)", com a cotação do dia.
+- Até o nível 65, peça melhor que custa meio Divino ou mais aparece como **CARO**: nessa fase a peça dura pouco, e costuma haver parecida mais barata.
+- Quando o Onion não consegue ler a quantidade, ele diz para conferir. Não inventa número.
+- A mesma arma não fica mais guardada duas vezes na sua ficha.
+
+Da versão 1.4.1:
+
 **Correções na tela Habilidades, com as telas de quem joga.**
 
 - **Área Amplificada I** e as outras gemas que o guia pede no grau I ficam certas só pelo desenho, sem precisar passar o cursor.
