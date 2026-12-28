@@ -24,7 +24,7 @@ async function olhar(origem) {
     if (!j.frente && !TESTE) return; // nunca lê outra janela que não seja o jogo
     if (j.minimizada || j.w < 300) return; janelaJogo = j; if (!cont && aviso.isVisible()) { aviso.webContents.send('limpa'); await new Promise(r => setTimeout(r, 45)); }
     const r = await ler(olho, atual.jogo, { x: j.x, y: j.y, w: j.w, h: j.h, ...(cont ? { seMudou: true } : {}), ...(origem === 'sozinho' ? { soComMenu: Date.now() < auto.ate ? 'insiste' : true } : {}) }); if (r.igual) return;
-    if (origem === 'sozinho') { auto.ate = !r.semMenu && r.comMenu ? Date.now() + 60e3 : 0; if (r.semMenu || !r.comMenu) { auto.tela = ''; return; } }
+    if (origem === 'sozinho') { auto.ate = !r.semMenu && r.comMenu ? Date.now() + (r.tela === 'passivas' ? 15 * 60e3 : 60e3) : 0; /* na árvore se fica muito tempo */ if (r.semMenu || !r.comMenu) { auto.tela = ''; return; } }
     if (r.preta) { status.tela = 'exclusiva'; mostra({ tipo: 'recado', titulo: 'O jogo está em tela cheia', texto: 'Nas opções de vídeo do jogo, troque o modo para "Tela cheia em janela". Assim eu consigo ver e aparecer por cima.' }); return; } status.tela = 'ok';
     trata(r, cont, origem);
   } catch (e) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não consegui ler agora', texto: e.message }); } finally { lendo = false; }
@@ -46,11 +46,11 @@ function trata(r, cont, origem) {
   if (r.lista && atual.jogo.sincroniza && atual.jogo.sincroniza(r, m, D().icones || (D().icones = []), atual.build)) E.salva();
   if ((r.itens || []).length > 1 && atual.jogo.comparar) return compara(r);
   if (r.foco) {
-    auto.tela = r.inspecao ? 'inspecao' : r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
-    const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
+    auto.tela = r.inspecao ? 'inspecao' : r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel && r.foco.en) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
+    if (r.foco.lugar === 'joia' && !r.foco.equipado) guardaJoia(r.foco, v); const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
     return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
   }
-  const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && (!mudou || !/habilidades|passivas/.test(r.tela)))) return; if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
+  const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && r.tela !== 'passivas' && (!mudou || r.tela !== 'habilidades'))) return; /* a árvore mostra o próximo ponto toda vez que é aberta */ if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
   mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
 }
 // vários quadros abertos: cada um recebe a sua resposta, e o melhor para a build ganha destaque
@@ -65,6 +65,10 @@ function anota(f, v, ms, grupo) {
 }
 const titulo = f => (f.tipo === 'gema' ? f.nome : f.tipo === 'gemaBruta' ? `${f.nome}, nível ${f.nivel}` : f.tipo === 'moeda' ? f.nome + (f.quantidade > 1 ? ` (${f.quantidade})` : '') : f.raridade === 'unico' || !f.base ? f.nome : f.base), escreveAtributo = a => { let i = 0; return a.pt.replace(/#/g, () => { const v = a.valores[i++]; return v == null ? '?' : v.toLocaleString('pt-BR'); }); };
 const limpaItem = f => { const { quadro, painel, linha, linhaDela, ...x } = f; return x; };
+// as joias boas que já passaram pela tela, para lembrar delas na hora do encaixe
+function guardaJoia(f, v) {
+  const m = eu(), nome = f.nome || f.base, l = (m.joias || []).filter(j => j.nome !== nome); if (v.veredito === 'guarda' && v.nota > 0) l.push({ nome, base: f.base, nota: v.nota, build: atual.build && atual.build.id }); m.joias = l.slice(-12); E.salva();
+}
 function guardaEquipado(f, juntos) {
   if (!f.lugar || f.semIdentificar || (!(f.atributos || []).length && !f.dpsFisico && !f.recupera && !(f.armadura || f.evasao || f.escudo))) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
   if (f.recupera) for (let j = l.length - 1; j >= 0; j--) if (l[j].recupera && l[j].recupera.de === f.recupera.de) l.splice(j, 1);
@@ -79,7 +83,7 @@ function confereHabilidades(r) {
 }
 function proximas(n = 1) {
   const b = atual.build, m = eu(), p = b && b.passivas; if (!p) return { grupos: [], feito: 0, total: 0 }; const G = p.paradas.filter(g => g[g.length - 1] > m.feitoAte).slice(0, n + 2);
-  return { grupos: G.map(g => g.map(i => { const [id, c, a] = p.seq[i - 1]; return { n: i, id, conjunto: c, atributo: a, livro: i >= (p.livros || 1e9) && c > 0 }; })), feito: m.feitoAte, total: p.seq.length };
+  return { grupos: G.map(g => g.map(i => { const [id, c, a] = p.seq[i - 1]; return { n: i, id, conjunto: c, atributo: a, livro: i >= (p.livros || 1e9) && c > 0, joia: atual.jogo.joiaPara ? atual.jogo.joiaPara(b, id, m.joias) : null }; })), feito: m.feitoAte, total: p.seq.length };
 }
 
 // ---------- avisos por cima do jogo ----------
@@ -98,7 +102,7 @@ function acompanhaJogo(j) {
 }
 async function vigia() { const j = await olho.pede({ cmd: 'janela', ...proc() }, 4000); if (!j.erro) acompanhaJogo(j); }
 function subiu(e) {
-  const m = eu(); if (m.personagem && e.quem !== m.personagem) return; const novo = !e.passado && e.nivel > (m.nivel || 0); m.personagem = e.quem; m.nivel = e.nivel; E.salva(); if (novo && atual.build && atual.build.passivas) mostra({ tipo: 'passivas', subiu: e.nivel, ...proximas() }); manda();
+  const m = eu(); if (m.personagem && e.quem !== m.personagem) return; m.personagem = e.quem; m.nivel = e.nivel; E.salva(); manda(); // o próximo ponto só aparece quando o jogador entra no menu Passivas
 }
 // hora de trocar: peças em uso que ficaram fracas para o nível. A arma vem primeiro, porque é ela que dá o dano
 const PECA = { arma: 'Arma', anel: 'Anel', amuleto: 'Amuleto', cinto: 'Cinto', botas: 'Botas', luvas: 'Luvas', elmo: 'Elmo', peitoral: 'Peitoral', escudo: 'Escudo', frasco: 'Frasco', patua: 'Patuá', aljava: 'Aljava', foco: 'Foco' }, ESPERA_TROCA = 4;
@@ -118,9 +122,9 @@ function controle(m) {
 const bits = (...l) => l.reduce((s, x) => s | 1 << x, 0), CRUZ = bits(B.CIMA, B.BAIXO, B.ESQ, B.DIR), ANALOGICO = bits(B.AN_CIMA, B.AN_BAIXO, B.AN_ESQ, B.AN_DIR), ABRE = bits(B.MENU, B.VISAO), NO_MENU = CRUZ | ANALOGICO | ABRE | bits(B.LB, B.RB, B.A, B.B, B.X, B.Y, B.R3), auto = { ate: 0, tela: '', t: null, atraso: 0, cidade: false };
 function sozinho(b, novos) {
   if (!D().sozinho || !atual.jogo.info.leitura.sozinho || atual.jogo.info.leitura.continua || !status.jogo) return; const mm = D().botaoMenu; if (mm && (b & mm) === mm) { clearTimeout(auto.t); auto.atraso = 0; return; }
-  const menu = Date.now() < auto.ate; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | bits(B.R3) | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'inspecao') { quer &= ~(CRUZ | ANALOGICO); } // ali o direcional só anda pelas palavras: a resposta continua na tela
+  const menu = Date.now() < auto.ate; if (!menu) auto.tela = ''; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | bits(B.R3) | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'inspecao') { quer &= ~(CRUZ | ANALOGICO); } // ali o direcional só anda pelas palavras: a resposta continua na tela
   if (menu && auto.tela === 'passivas') quer &= ~(CRUZ | ANALOGICO | bits(B.A, B.X, B.Y));
-  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? D().espera || 400 : 480; }
+  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? D().espera || 400 : auto.tela === 'passivas' ? 650 : 480; }
   if (!auto.atraso) return; clearTimeout(auto.t); if (b & (CRUZ | ANALOGICO | bits(B.R3))) return; // ainda segurando: espera soltar para ler o item em que parou
   const vai = () => { if (lendo) { auto.t = setTimeout(vai, 40); return; } auto.atraso = 0; olhar('sozinho'); }; auto.t = setTimeout(vai, auto.atraso);
 }
@@ -164,7 +168,7 @@ const ACOES = {
   visao: () => visao(), olhar: () => olhar('painel'), fechar: () => alterna(), sair: () => { app.isQuitting = true; app.quit(); }, copiar: t => { clipboard.writeText(String(t).slice(0, 5000)); return true; },
   abrir: u => { if (/^https:\/\//.test(u)) shell.openExternal(u); }, ajuste: ({ k, v }) => { const P = { voz: 'boolean', volume: 'number', segundos: 'number', sozinho: 'boolean', limite: 'number', tecla: 'string', teclaMenu: 'string', botao: 'number', botaoMenu: 'number', tamanho: 'number', espera: 'number', primeira: 'boolean', avisarTroca: 'boolean', comecarComJogo: 'boolean' }; if (typeof v !== P[k]) return; D()[k] = v; if (/^tecla/.test(k)) teclas(); if (k === 'comecarComJogo' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, args: ['--quieto'] }); if (k === 'comecarComJogo') bandejaMenu(); E.salva(); manda(); },
   aprender: k => new Promise(r => { if (!['botao', 'botaoMenu'].includes(k)) return r(null); const t = setTimeout(() => { botoes.aprender = null; r(null); }, 8000); botoes.ouve(m => { clearTimeout(t); D()[k] = m; E.salva(); manda(); r(nomeBotoes(m)); }); }),
-  posta: ({ h, s, v }) => { const m = eu(); if (v) m.postas[h + '|' + s] = 1; else delete m.postas[h + '|' + s]; E.salva(); manda(); }, feitas: n => { const m = eu(), t = atual.build && atual.build.passivas ? atual.build.passivas.seq.length : 0; m.feitoAte = Math.max(0, Math.min(t, n | 0)); E.salva(); manda(); },
+  posta: ({ h, s, v }) => { const m = eu(); if (v) m.postas[h + '|' + s] = 1; else delete m.postas[h + '|' + s]; E.salva(); manda(); }, feitas: n => { const m = eu(), t = atual.build && atual.build.passivas ? atual.build.passivas.seq.length : 0; const antes = m.feitoAte; m.feitoAte = Math.max(0, Math.min(t, n | 0)); if (m.joias && atual.jogo.joiaPara) for (const s of atual.build.passivas.seq.slice(antes, m.feitoAte)) if (atual.jogo.joiaPara(atual.build, s[0], [])) { const a = m.joias.filter(j => j.build === atual.build.id).sort((x, y) => y.nota - x.nota)[0]; m.joias = m.joias.filter(j => j !== a); } /* a melhor foi para o encaixe */ E.salva(); manda(); },
   usarItem: i => { const it = sessao.itens[i]; if (it && it.bruto.lugar) guardaEquipado(it.bruto); manda(); }, esquecer: () => { eu().equipado = {}; E.salva(); manda(); }, mostrarProximas: () => { alterna(); setTimeout(() => mostra({ tipo: 'passivas', ...proximas() }), 250); },
   usarBuild: id => { const b = builds.pega(id); if (b) { trocaBuild(b); manda(); } }, apagarBuild: id => { builds.apaga(id); escolhe(); manda(); },
   importar: async ({ texto, etapa }) => { const t = texto || clipboard.readText(), j = jogos.jogo('poe2'); const b = await importador().importar(t, { abrirPagina, buscar: (u, o) => net.fetch(u, o), porEn: j.porEn, modelo: builds.pega('poe2-sangramento-mestre-de-armas'), etapa }); const s = builds.salva({ ...b, minha: true, origem: /^https?:/.test(t) ? t.trim() : '' }); D().jogo = 'poe2'; trocaBuild(s); manda(); return resumoBuild(s); },
