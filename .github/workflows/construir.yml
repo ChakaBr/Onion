@@ -42,6 +42,7 @@ jobs:
         run: |
           npx electron . | Out-Host
           Get-Content saida\log.txt
+          if (Select-String -Path saida\log.txt -Pattern 'REPROVOU|FALHOU' -Quiet) { exit 1 }
       - name: Gerar o instalador
         run: npx electron-builder --win --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }

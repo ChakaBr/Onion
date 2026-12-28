@@ -112,7 +112,7 @@ function item(q) {
   if (ic < 0 && out.length < 1) return null;
   const rl = corpo.find(l => P.ehRequer(l.t)); if (rl) for (let i = out.length - 1; i >= 0; i--) if (out[i].y < rl.y) out.splice(i, 1); // acima de "Requer" são dados da peça, não atributos
   const cp = campos(corpo), f = faixa(cp.fisico), el = ['elemental', 'fogo', 'frio', 'eletrico', 'caos'].flatMap(k => faixas(cp[k])), am = String(cp.aps || '').match(/(\d)\s*[.,]\s*(\d+)/), sem = String(cp.aps || '').match(/^\D*(\d)(\d\d)\D*$/), aps = am ? +(am[1] + '.' + am[2]) : sem ? +(sem[1] + '.' + sem[2]) : null;
-  const rq = String(cp.requer || '').match(/v[eao]l\s*:?\s*(\d+)/i) || val(corpo, /nivel (\d+)/);
+  const rq = String(cp.requer || '').match(/v[eao]l\s*:?\s*(\d+)/i) || (rl ? chave2(rl.t).match(/:?\D{0,8}(\d{1,2})\b/) : val(corpo, /nivel (\d+)/));
   const it = { tipo: 'equipamento', lugar: LUGAR[cat] || '', categoria: cat, raridade: cor === 'moeda' ? 'raro' : cor, nome: bonito((topo[0] || { t: '' }).t), base: base ? base.item[0] : bonito((topo[1] || { t: '' }).t), equipado, classeLida: !!classe, atributos: out, quadro: q, seguro: !!(classe || base || uBase) };
   if (uBase && !base) it.base = uBase[0];
   const u = unico; if (u && (it.raridade === 'unico' || u.nota > .95)) { it.raridade = 'unico'; it.nome = u.item[0]; it.en = u.item[1]; }
@@ -180,8 +180,9 @@ const PT = ATRIB.map(a => parecido(a[0].replace(/^[^\p{L}#\d+-]+/u, '').replace(
 const PISTA = [[/^a?for[cg]a$/, '# to Strength', 1], [/^a?destre[zs]a$/, '# to Dexterity', 1], [/^a?inte[il]igen[cg]ia$/, '# to Intelligence', 1], [/encontrad|raridad/, '#% increased Rarity of Items found'], [/vidama/, '# to maximum Life'], [/manama/, '# to maximum Mana'], [/movimen/, '#% increased Movement Speed'], [/danodefog/, '#% to Fire Resistance'], [/danodefri/, '#% to Cold Resistance'], [/danodecao/, '#% to Chaos Resistance'], [/adanoel/, '#% to Lightning Resistance'], [/ementais$/, '#% to all Elemental Resistances']]; // última pista: um pedaço que só existe nesse atributo
 function qualAtributo(t) {
   const m = modelo(t).m.replace(/#/g, ''), k = parecido(m).replace(/[%+-]/g, ''); const curto = PISTA.find(([re, , c]) => c && re.test(k)); if (curto && k.length < 16) return ATRIB.find(a => a[1] === curto[1]); if (k.length < 8) return null; const f = idx.atrib.acha(m, .8); if (f) return f.item;
-  let c = null; if (k.length > 11) for (let i = 0; i < PT.length; i++) { const q = PT[i]; if (q.length <= k.length || q.length > k.length * 2.2) continue; const n = Math.max(semelhanca(q.slice(-k.length), k), semelhanca(q.slice(0, k.length), k)) - (q.length - k.length) / 400; if (n > .86 && (!c || n > c.n)) c = { n, a: ATRIB[i] }; }
-  if (c) return c.a; const g = idx.atrib.acha(m, .7); if (g) return g.item; const f2 = PISTA.find(([re]) => re.test(k)); return f2 ? ATRIB.find(a => a[1] === f2[1]) : null;
+  const proprio = k.replace(/aumentad[ao]s?|reduzid[ao]s?|em$|^d[ae]/g, ''); // "aumentada em" sozinho não diz nada
+  let c = null; if (k.length > 11 && proprio.length > 5) for (let i = 0; i < PT.length; i++) { const q = PT[i]; if (q.length <= k.length || q.length > k.length * 2.2) continue; const n = Math.max(semelhanca(q.slice(-k.length), k), semelhanca(q.slice(0, k.length), k)) - (q.length - k.length) / 400; if (n > .86 && (!c || n > c.n)) c = { n, a: ATRIB[i] }; }
+  if (c) return c.a; const g = proprio.length > 5 ? idx.atrib.acha(m, .7) : null; if (g) return g.item; const f2 = PISTA.find(([re]) => re.test(k)); return f2 ? ATRIB.find(a => a[1] === f2[1]) : null;
 }
 function falhas(it, ls) { // linhas de atributo que não viraram número: guarda qual é o atributo, para saber quanto a dúvida pesa
   return zona(ls).filter(l => colorida(l) && l.t.length > 9 && !it.atributos.some(a => Math.abs(a.y - l.y) < 4 || (a.y2 && l.y >= a.y - 3 && l.y <= a.y2 + 3))).map(l => { const a = qualAtributo(l.t); return { texto: l.t, en: a ? a[1] : null, pt: a ? a[0] : null, y: l.y }; });
@@ -189,21 +190,40 @@ function falhas(it, ls) { // linhas de atributo que não viraram número: guarda
 function montaItem(ls, p, borda) { const it = item(quadro(ls, p, borda)); if (it && it.tipo === 'equipamento') { it.falhas = falhas(it, ls); it.atributos = it.atributos.filter(a => { if (a.duvida) it.falhas.push({ texto: a.pt, en: a.en, pt: a.pt, y: a.y }); return !a.duvida; }); it.perdidas = it.falhas.length; it.painel = p; } return it; }
 const vale = i => (i ? 10 + (i.seguro ? 5 : 0) + (i.atributos || []).length * 2 - (i.falhas || []).length + (i.dpsFisico ? 3 : 0) : 0);
 
+const temTinta = (g, w, h) => { let c = 0; const n = g.length / w | 0; for (let x = 0; x < w; x++) { let m = 0; for (let y = 0; y < n; y++) m = Math.max(m, g[y * w + x]); if (m > 135) c++; } return c > h * 3; };
 // relê cada quadro ampliado, na mesma foto, e busca nos moldes os números que o leitor do Windows deixou passar
 async function refina(s, r, pede) {
   const itens = []; let ms = 0;
   for (const p of s.geo.slice(0, 6)) {
     const a = P.fileiras(r.linhas, p), g = P.regiao(p, r.W, r.H), q = await pede({ cmd: 'reler', ...g }); ms += q.ms || 0;
     const b = q.erro ? { ls: [], borda: [] } : P.fileiras(q.linhas, p, 3), borda = [a.borda[0] ?? b.borda[0], a.borda[1] ?? b.borda[1]]; let ls = funde(a.ls, b.ls, p.h); const fora = ls.reduce((m, l, i) => (l.y < p.y - p.h * .5 && P.ehPe(l.t) ? i : m), -1); ls = ls.slice(fora + 1).filter(l => l.y > p.topo - p.h * 3 && (l.y > p.y || l.t.replace(/[^\p{L}]/gu, '').length > 2));
-    for (const l of zona(ls)) { const at = atributo(l.t); if ((at && !at.duvida) || l.t.length < 5 || historia(l.c)) continue; const n = await numero2(l, at, p, r, pede); ms += n.ms; if (n.t) l.t = n.t; }
-    const it = montaItem(ls, p, borda); if (it) itens.push(it);
+    // linha que sumiu inteira: relê só aquela faixa. Se tem tinta e não dá para ler, fica registrado como dúvida
+    const cegas = []; for (const v of P.buracos(ls, p)) {
+      if (!colorida(v.a) && !P.ehRequer(v.a.t) && !colorida(v.b)) continue;
+      // atributo comprido quebra e deixa só o número na linha de baixo: "… aumentada em / 49(30-50)%"
+      const at = colorida(v.a) && !atributo(v.a.t) ? qualAtributo(v.a.t) : null; if (at && /#%?$/.test(at[0])) { const n = await soNumero(p, r, pede, p.cx - p.h * 5, p.cx + p.h * 5, P.alt(v.a) + v.passo); if (n) { v.a.t += ' ' + n; continue; } } const x = Math.max(0, Math.floor(p.t0 || p.cx - p.hw - p.h * 2)), f = { x, y: Math.max(0, Math.floor(v.y0 - p.h * .55)), w: Math.ceil(Math.min(r.W, p.x1)) - x, h: Math.ceil(v.y1 - v.y0 + p.h * 1.1) }; let achou = 0;
+      for (const e of [42, 60, 30]) { const z = await pede({ cmd: 'reler', ...f, escala: Math.max(1, Math.min(5, e / p.h)) }); ms += z.ms || 0; const n = z.erro ? [] : P.fileiras(z.linhas, p, 3).ls.filter(l => l.y + l.h / 2 > v.y0 - p.h * .2 && l.y + l.h / 2 < v.y1 + p.h * .2 && l.t.length > 5); if (n.length) { ls.push(...n); achou = n.length; break; } }
+      if (!achou) { const t = await pede({ cmd: 'pedaco', x: f.x, y: Math.ceil(v.y0 - p.h * .3), w: f.w, h: Math.max(6, Math.floor(v.y1 - v.y0 + p.h * .6)) }); if (t.cinza && temTinta(Buffer.from(t.cinza, 'base64'), t.w, p.h)) cegas.push(v); }
+    }
+    ls.sort((a, b) => a.y - b.y);
+    for (const l of zona(ls)) { const at = atributo(l.t); if ((at && !at.duvida) || l.t.length < 5 || historia(l.c)) continue; if (!at && !qualAtributo(l.t)) ms += await palavraNaCaixa(l, p, r, pede); const n = await numero2(l, at, p, r, pede); ms += n.ms; if (n.t) l.t = n.t; }
+    const it = montaItem(ls, p, borda); if (it && it.falhas) { for (const v of cegas) it.falhas.push({ texto: '', en: null, pt: null, cega: true, y: v.y0 }); it.perdidas = it.falhas.length; } if (it) itens.push(it);
   }
   return { itens, ms };
 }
+async function soNumero(p, r, pede, x0, x1, yc) {
+  const h = p.h, c = { x: Math.max(0, Math.floor(x0)), y: Math.max(0, Math.floor(yc - h * 1.05)) }; c.w = Math.min(r.W, Math.ceil(x1)) - c.x; c.h = Math.min(r.H, Math.ceil(yc + h * 1.05)) - c.y; if (c.w < h || c.h < h) return null; const f = await pede({ cmd: 'pedaco', ...c }); if (f.erro || !f.cinza) return null;
+  for (const d of DIG.le({ w: c.w, h: c.h, g: new Uint8Array(Buffer.from(f.cinza, 'base64')) }, yc - c.y - h / 2, h)) { const k = DIG.confere(d.texto); if (k) return k.texto.replace(/^[+-]/, ''); } return null;
+}
+// a palavra em que o cursor está fica dentro de uma caixinha, e o leitor às vezes a pula: lê só o miolo da caixa
+async function palavraNaCaixa(l, p, r, pede) {
+  const e = 2 * p.cx - l.x - l.w, h = p.h; if (l.x - e < h * 2.5) return 0; const x = Math.max(0, Math.floor(e - h * .3)), y = Math.max(0, Math.floor(l.y - h * .12)), z = await pede({ cmd: 'reler', x, y, w: Math.ceil(l.x - h * .1) - x, h: Math.ceil(l.h + h * .24), escala: Math.min(5, 60 / h) }); if (z.erro) return 0;
+  const t = z.linhas.flat().map(w => w[0]).join(' ').replace(/[^\p{L} ]/gu, '').trim(); if (t.length > 3) { const novo = t + ' ' + l.t; if (atributo(novo) || idx.atrib.acha(modelo(novo).m.replace(/#/g, ''), .84)) { l.t = novo; l.w = l.x + l.w - e; l.x = e; } } return z.ms || 0;
+}
 // a linha é centralizada: o que falta de um lado aparece como espaço vazio daquele lado
 async function numero2(l, at, p, r, pede) {
-  const m = at ? [at.pt, at.en] : qualAtributo(l.t); if (!m) return { ms: 0 }; const pt = m[0].replace(/^[^\p{L}#\d+-]+/u, ''), lados = [], dir = l.x + l.w, esq2 = 2 * p.cx - dir, dir2 = 2 * p.cx - l.x, h = p.h, tem = l.t.match(/[+-]?\d+(?:[.,]\d+)?(?:\(-?\d[\d.,]*-\d[\d.,]*\))?%?/g), inteira = semelhanca(parecido(modelo(l.t).m.replace(/#/g, '')).replace(/[%+-]/g, ''), parecido(pt.replace(/#/g, '')).replace(/[%+-]/g, '')) > .8;
-  if (!at && tem && tem.length === 1 && pt.split('#').length === 2) { const t = pt.replace(/[+-]?#%?/, tem[0]), a = atributo(t); if (a && !a.duvida) return { t, ms: 0 }; } // o número foi lido, faltou o começo do nome
+  const m = at ? [at.pt, at.en] : qualAtributo(l.t); if (!m) return { ms: 0 }; const pt = m[0].replace(/^[^\p{L}#\d+-]+/u, ''), lados = [], dir = l.x + l.w, esq2 = 2 * p.cx - dir, dir2 = 2 * p.cx - l.x, h = p.h, tem = l.t.match(/^#/.test(pt.replace(/^[+-]/, '')) ? /^\W{0,2}\d+(?:[.,]\d+)?(?:\(-?\d[\d.,]*-\d[\d.,]*\))?%?(?=\s)/ : /(?<=\s)\d+(?:[.,]\d+)?(?:\(-?\d[\d.,]*-\d[\d.,]*\))?%?$/), inteira = semelhanca(parecido(modelo(l.t).m.replace(/#/g, '')).replace(/[%+-]/g, ''), parecido(pt.replace(/#/g, '')).replace(/[%+-]/g, '')) > .8;
+  if (!at && tem && pt.split('#').length === 2) { const t = pt.replace(/[+-]?#%?/, tem[0].replace(/^[^\d+-]+/, '')), a = atributo(t); if (a && !a.duvida) return { t, ms: 0 }; } // o número foi lido, faltou o começo do nome
   // número lido pela metade ("+1 10-19", "20-2)"): relê só o pedaço dos algarismos
   const num = w => { const d = w.t.replace(/[^\d()%+-]/g, '').length; return d && d >= w.t.length * .5; };
   if (/^[+-]?#/.test(pt) && !num(l.ws[0]) && (esq2 < l.x - h || !inteira)) lados.push(['e', Math.max(p.t0 || p.x0, Math.min(esq2, l.x - h * 5) - h * 2.2), l.x + h * .1]); if (/#%?$/.test(pt) && !num(l.ws.at(-1)) && (dir2 > dir + h || !inteira)) lados.push(['d', dir + h * .12, Math.min(p.x1, Math.max(dir2, dir + h * 5) + h * 3)]);
@@ -213,7 +233,7 @@ async function numero2(l, at, p, r, pede) {
     const c = { x: Math.max(0, Math.floor(x0)), y: Math.max(0, Math.floor(l.y + l.h / 2 - h * 1.05)) }; c.w = Math.min(r.W, Math.ceil(x1)) - c.x; c.h = Math.min(r.H, Math.ceil(l.y + l.h / 2 + h * 1.05)) - c.y; if (c.w < h || c.h < h) continue;
     const f = await pede({ cmd: 'pedaco', ...c }); if (f.erro || !f.cinza) continue; ms += f.ms || 0; const im = { w: c.w, h: c.h, g: new Uint8Array(Buffer.from(f.cinza, 'base64')) }, ds = DIG.le(im, l.y + l.h / 2 - c.y - h / 2, h);
     for (const d of ds) {
-      const k = DIG.confere(d.texto), puro = d === ds[0] && d.nota > .9 && d.texto.replace(/ /g, '').match(/^(?:[+-]\d{1,3}%?|\d{1,3}(?:[.,]\d{1,2})?%|\d[.,]\d{1,2})$/); if ((lado === 'e' && d.x + d.w < c.w - h * 2) || (lado === 'd' && d.x > h * 2)) continue; let n = k ? k.texto : puro ? puro[0] : null; if (!n) continue; if (lado === 'd') n = n.replace(/^[+-]/, '');
+      const k = DIG.confere(d.texto) || (d === ds[0] && ds.every(o => !DIG.confere(o.texto)) ? DIG.conserta(d) : null), puro = d === ds[0] && d.nota > .9 && d.texto.replace(/ /g, '').match(/^(?:[+-]\d{1,3}%?|\d{1,3}(?:[.,]\d{1,2})?%|\d[.,]\d{1,2})$/); if ((lado === 'e' && d.x + d.w < c.w - h * 2) || (lado === 'd' && d.x > h * 2)) continue; let n = k ? k.texto : puro ? puro[0] : null; if (!n) continue; if (lado === 'd') n = n.replace(/^[+-]/, '');
       const base = inteira || lado === 's' ? l.t : pt.replace(/#%?/, ' ').trim(), t = lado === 'e' ? n + ' ' + base : lado === 'd' ? base + ' ' + n : lado === 's' ? l.ws.map((w, j) => (j === i[0] ? n : j > i[0] && j <= i[1] ? '' : w.t)).filter(Boolean).join(' ') : l.ws.map((w, j) => (j === i ? n + ' ' : '') + w.t).join(' '), a = atributo(t); if (a && !a.duvida) return { t, ms };
     }
   }
@@ -237,7 +257,7 @@ function lerTela(r, prontos) {
   // o item em foco é o que não está equipado; os equipados servem de comparação
   const itens = achados.filter(a => a.quadro.linhas.length > 1).sort((a, b) => b.seguro - a.seguro || b.quadro.linhas.length - a.quadro.linhas.length);
   saida.foco = itens.find(i => !i.equipado) || itens[0] || null; saida.equipados = itens.filter(i => i.equipado);
-  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.itens = eqs.sort((a, b) => a.quadro.x - b.quadro.x || a.quadro.y - b.quadro.y);
+  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.buracos = geo.length === 1 ? P.buracos(P.fileiras(r.linhas, geo[0]).ls, geo[0]).length : 0; saida.itens = eqs.sort((a, b) => (Math.abs(a.quadro.x - b.quadro.x) > W * .04 ? a.quadro.x - b.quadro.x : a.quadro.y - b.quadro.y));
   saida.inspecao = ls.some(l => l.y > H * .9 && /expandir/.test(chave(l.t)) && /fechar|navegar/.test(chave(l.t))) || ls.some(l => l.y > H * .85 && semelhanca(chave(l.t), 'modo de inspecao') > .75);
   return saida;
 }

@@ -16,7 +16,7 @@ function semRotulos(l, cx, h) {
   let ws = l.ws.slice(), a = null, b = null; const vao = (p, q) => q.x - p.x - p.w;
   // sobra na beirada, longe do texto: rótulo cortado, enfeite da moldura ou rótulo do vizinho
   for (let i = 0; i < 2 && ws.length > 1; i++) if (meio(ws[0]) < cx - h * 5 && vao(ws[0], ws[1]) > h * 1.6 && !/\d.*\d/.test(ws[0].t) && quaseLado(ws[0].t)) { const w = ws.shift(); if (ehLado(w.t)) a = a || w; }
-  for (let i = 0; i < 3 && ws.length > 1; i++) { const w = ws.at(-1); if (meio(w) > cx + h * 5 && vao(ws.at(-2), w) > h * 1.1 && (ehLado(w.t) || (TIER.test(chave(w.t)) && i < 2 && ws.length > 2 && ehLado(l.ws.at(-1).t)))) ws.pop(); }
+  for (let i = 0; i < 3 && ws.length > 1; i++) { const w = ws.at(-1); if (meio(w) > cx + h * 5 && vao(ws.at(-2), w) > h * 1.1 && (ehLado(w.t) || (TIER.test(chave(w.t)) && i < 2 && ws.length > 2 && ehLado(l.ws.at(-1).t)) || /^t[\dilo]\S{0,3}$/.test(chave(w.t)))) ws.pop(); }
   while (ws.length && meio(ws[0]) < cx - h * 3 && ehLado(ws[0].t) && (ws.length === 1 || vao(ws[0], ws[1]) > h * .9 || ehLado(ws[1].t))) { const w = ws.shift(); a = a || w; }
   if (ws.length && meio(ws.at(-1)) > cx + h * 3 && TIER.test(chave(ws.at(-1).t)) && (ws.length === 1 || vao(ws.at(-2), ws.at(-1)) > h * 1.1)) b = ws.pop();
   return { ws, a, b };
@@ -58,8 +58,14 @@ function desce(p, ls, limite) { let y = p.y + p.h, pe = false; for (const l of l
 // junta as palavras da casa em linhas inteiras, sem partir quando falta um pedaço no meio
 function fileiras(brutas, p, folga = 0) {
   const dentro = brutas.map(l => l.filter(w => { const x = w[1] + w[3] / 2, y = w[2] + w[4] / 2; return x > p.x0 && x < p.x1 && y > p.topo - p.h * (.3 + folga) && y < p.fim + p.h * (.3 + folga * .4); })).filter(l => l.length), out = [], a = [], b = [];
-  for (const l of linhas(dentro, true)) { const r = semRotulos(l, p.cx, p.h); if (r.a) a.push(r.a.x); if (r.b) b.push(r.b.x + r.b.w); if (r.ws.length) out.push(junta(r.ws)); }
+  for (const l of linhas(dentro, true)) { const r = semRotulos(l, p.cx, p.h); if (r.a) a.push(r.a.x); if (r.b) b.push(r.b.x + r.b.w); if (r.ws.length) { const j = junta(r.ws); if (j.w > p.h * 3 || Math.abs(meio(j) - p.cx) < p.h * 5) out.push(j); } } // sujeira solta na beirada não é linha
   return { ls: out, borda: [a.length ? Math.min(...a) : null, b.length ? Math.max(...b) : null] };
 }
 function regiao(p, W, H) { const x = Math.max(0, Math.floor(p.x0)), y = Math.max(0, Math.floor(p.topo - p.h * 3.2)); return { x, y, w: Math.min(W, Math.ceil(p.x1)) - x, h: Math.min(H, Math.ceil(p.fim + p.h * 1.6)) - y, escala: Math.max(1, Math.min(4, 42 / p.h)) }; }
-module.exports = { geometria, fileiras, regiao, ehPe, ehNivel, ehRequer, junta, meio };
+// linhas de um quadro têm distância certinha: um vão de duas linhas quer dizer que uma não foi lida
+const alt = l => l.y + l.h / 2;
+function buracos(ls, p) {
+  const ds = []; for (let i = 1; i < ls.length; i++) { const d = alt(ls[i]) - alt(ls[i - 1]); if (d > p.h * .9 && d < p.h * 1.7) ds.push(d); } if (ds.length < 3) return []; const passo = ds.sort((a, b) => a - b)[ds.length >> 1], out = [], rq = ls.findIndex(l => ehRequer(l.t)); if (rq < 0) return [];
+  for (let i = rq + 1; i < ls.length; i++) { const a = ls[i - 1], b = ls[i], d = alt(b) - alt(a); if (d > passo * 1.82) out.push({ a, b, y0: alt(a) + passo * .55, y1: alt(b) - passo * .55, passo }); if (ehPe(b.t)) break; } return out;
+}
+module.exports = { alt, buracos, geometria, fileiras, regiao, ehPe, ehNivel, ehRequer, junta, meio };
