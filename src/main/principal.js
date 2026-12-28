@@ -33,20 +33,32 @@ const ctx = () => contexto({ jogo: atual.jogo, build: atual.build, eu: eu(), pre
 
 function trata(r, cont, origem) {
   const m = eu(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel;
-  for (const q of r.equipados || []) guardaEquipado(q);
+  for (const q of r.equipados || []) guardaEquipado(q, r.equipados);
+  if ((r.itens || []).length > 1 && atual.jogo.comparar) return compara(r);
   if (r.foco) {
-    auto.tela = r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
-    const q = r.foco.quadro, item = { hora: Date.now(), nome: titulo(r.foco), base: r.foco.base || '', tipo: r.foco.tipo, raridade: r.foco.raridade || '', atributos: (r.foco.atributos || []).map(a => ({ pt: escreveAtributo(a), en: a.en })), dps: r.foco.dpsFisico || 0, nivel: r.foco.nivel || null, v, ms: r.ms, onde: (v.onde || []) };
-    const sinal = x => x.nome + '|' + x.atributos.map(a => a.pt).join(); sessao.itens = sessao.itens.filter(x => sinal(x) !== sinal(item)); sessao.itens.unshift({ ...item, bruto: limpaItem(r.foco) }); sessao.itens.length = Math.min(sessao.itens.length, 60);
+    auto.tela = r.inspecao ? 'inspecao' : r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
+    const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
     return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
   }
   const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && (!mudou || !/habilidades|passivas/.test(r.tela)))) return; if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
   mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
 }
+// vários quadros abertos: cada um recebe a sua resposta, e o melhor para a build ganha destaque
+function compara(r) {
+  auto.tela = r.inspecao ? 'inspecao' : 'comparar'; const c = atual.jogo.comparar(r.itens, ctx()), proprio = it => (/raro|unico/.test(it.raridade || '') && it.nome ? it.nome : titulo(it)), curto = ({ it, v }) => ({ nome: proprio(it), base: it.base || '', equipado: !!it.equipado, v }), grupo = c.map(curto), m = c.find(x => x.v.melhor), foco = (c.some(x => x.it.equipado) ? c.find(x => !x.it.equipado && x.it.seguro) : m) || m || c[0];
+  anota(foco.it, foco.v, r.ms, grupo); const sai = c.find(x => x.v.sai), em = c.filter(x => x.it.equipado), fala = !em.length ? (m ? 'Melhor: ' + proprio(m.it) : '') : sai ? (em.length > 1 ? 'Troca. Sai ' + proprio(sai.it) : 'Troca. O novo é melhor') : m && m.it.equipado && !foco.it.equipado && foco.v.veredito !== 'naosei' ? 'Fica com o seu' : foco.v.palavra.toLowerCase();
+  mostra({ tipo: 'comparar', fala, marcas: c.map(x => ({ ...curto(x), quadro: { x: x.it.quadro.x, y: x.it.quadro.y, w: x.it.quadro.w, h: x.it.quadro.h } })) });
+}
+function anota(f, v, ms, grupo) {
+  const item = { hora: Date.now(), nome: titulo(f), base: f.base || '', tipo: f.tipo, raridade: f.raridade || '', atributos: (f.atributos || []).map(a => ({ pt: escreveAtributo(a), en: a.en })), dps: f.dpsFisico || 0, nivel: f.nivel || null, v, ms, onde: v.onde || [], ...(grupo ? { grupo } : {}) };
+  const sinal = x => x.nome + '|' + x.atributos.map(a => a.pt).join(); sessao.itens = sessao.itens.filter(x => sinal(x) !== sinal(item)); sessao.itens.unshift({ ...item, bruto: limpaItem(f) }); sessao.itens.length = Math.min(sessao.itens.length, 60); return item;
+}
 const titulo = f => (f.tipo === 'gema' ? f.nome : f.tipo === 'gemaBruta' ? `${f.nome}, nível ${f.nivel}` : f.tipo === 'moeda' ? f.nome + (f.quantidade > 1 ? ` (${f.quantidade})` : '') : f.raridade === 'unico' || !f.base ? f.nome : f.base), escreveAtributo = a => { let i = 0; return a.pt.replace(/#/g, () => { const v = a.valores[i++]; return v == null ? '?' : v.toLocaleString('pt-BR'); }); };
-const limpaItem = f => { const { quadro, ...x } = f; return x; };
-function guardaEquipado(f) {
-  if (!f.lugar || !(f.atributos || []).length && !f.dpsFisico) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
+const limpaItem = f => { const { quadro, painel, ...x } = f; return x; };
+function guardaEquipado(f, juntos) {
+  if (!f.lugar || f.semIdentificar || (!(f.atributos || []).length && !f.dpsFisico && !f.recupera && !(f.armadura || f.evasao || f.escudo))) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
+  if (f.recupera) for (let j = l.length - 1; j >= 0; j--) if (l[j].recupera && l[j].recupera.de === f.recupera.de) l.splice(j, 1);
+  if (f.lugar === 'anel' && juntos && juntos.length > 1 && juntos[0] === f) l.length = 0; // os dois anéis em uso estão na tela: o resto é antigo
   const i = l.findIndex(x => k(x) === k(n) || (Math.abs((x.dpsFisico || 0) - (n.dpsFisico || 0)) < .5 && n.dpsFisico && x.base === n.base)); if (i >= 0) l.splice(i, 1); l.unshift(n); l.length = Math.min(l.length, max); E.salva();
 }
 function confereHabilidades(r) {
@@ -88,9 +100,10 @@ function controle(m) {
 const bits = (...l) => l.reduce((s, x) => s | 1 << x, 0), CRUZ = bits(B.CIMA, B.BAIXO, B.ESQ, B.DIR), ANALOGICO = bits(B.AN_CIMA, B.AN_BAIXO, B.AN_ESQ, B.AN_DIR), ABRE = bits(B.MENU, B.VISAO), NO_MENU = CRUZ | ANALOGICO | ABRE | bits(B.LB, B.RB, B.A, B.B, B.X, B.Y, B.R3), auto = { ate: 0, tela: '', t: null, atraso: 0, cidade: false };
 function sozinho(b, novos) {
   if (!D().sozinho || !atual.jogo.info.leitura.sozinho || atual.jogo.info.leitura.continua || !status.jogo) return; const mm = D().botaoMenu; if (mm && (b & mm) === mm) { clearTimeout(auto.t); auto.atraso = 0; return; }
-  const menu = Date.now() < auto.ate; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'passivas') quer &= ~(CRUZ | ANALOGICO | bits(B.A, B.X, B.Y));
+  const menu = Date.now() < auto.ate; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | bits(B.R3) | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'inspecao') { quer &= ~(CRUZ | ANALOGICO); } // ali o direcional só anda pelas palavras: a resposta continua na tela
+  if (menu && auto.tela === 'passivas') quer &= ~(CRUZ | ANALOGICO | bits(B.A, B.X, B.Y));
   if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? 170 : 480; }
-  if (!auto.atraso) return; clearTimeout(auto.t); if (b & (CRUZ | ANALOGICO)) return; // ainda segurando: espera soltar para ler o item em que parou
+  if (!auto.atraso) return; clearTimeout(auto.t); if (b & (CRUZ | ANALOGICO | bits(B.R3))) return; // ainda segurando: espera soltar para ler o item em que parou
   const vai = () => { if (lendo) { auto.t = setTimeout(vai, 40); return; } auto.atraso = 0; olhar('sozinho'); }; auto.t = setTimeout(vai, auto.atraso);
 }
 function teclas() {

@@ -1,6 +1,6 @@
 // Junta as palavras lidas em linhas e as linhas em quadros (janelinhas de item, listas, títulos).
 // palavra: [texto, x, y, largura, altura, r, g, b, fundo]
-function linhas(brutas) {
+function linhas(brutas, inteiras) { // inteiras: não parte a linha quando há um vão grande no meio
   const ws = []; for (const l of brutas) for (const p of l) ws.push({ t: p[0], x: p[1], y: p[2], w: p[3], h: p[4], c: [p[5], p[6], p[7]], f: p[8] });
   // altura típica: maiúsculas e minúsculas têm caixas diferentes, então compara pelo meio da linha
   ws.sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2);
@@ -15,7 +15,7 @@ function linhas(brutas) {
   for (const f of fileiras) {
     f.ws.sort((a, b) => a.x - b.x); let at = [];
     const fecha = () => { if (at.length) out.push(monta(at)); at = []; };
-    for (const w of f.ws) { if (at.length) { const u = at[at.length - 1]; if (w.x - u.x - u.w > Math.max(Math.min(u.h, w.h * 1.6), 12) * 2.2) fecha(); } at.push(w); }
+    for (const w of f.ws) { if (at.length && !inteiras) { const u = at[at.length - 1]; if (w.x - u.x - u.w > Math.max(Math.min(u.h, w.h * 1.6), 12) * 2.2) fecha(); } at.push(w); }
     fecha();
   }
   return out.sort((a, b) => a.y - b.y || a.x - b.x);

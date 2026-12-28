@@ -11,12 +11,15 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 ## O que ele faz no Path of Exile 2
 
 - **Itens:** compara com o que você usa e decide pela sua build.
+- **Comparação:** abriu dois, três ou mais quadros lado a lado, ele marca o melhor para a build e escreve o motivo em cada um. Vale para qualquer peça: anel, arma, bota, elmo, frasco.
 - **Habilidades:** mostra quais gemas estão certas, quais trocar e o que falta.
 - **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo.
 - **Filtro de itens:** cria e aplica o filtro da build. Por padrão nada some do chão.
 - **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building.
 - **Planejador do jogo:** envia a build para o planejador que já vem no Path of Exile 2.
 - **Preços:** valor de orbes, gemas brutas e únicos, atualizado a cada 2 horas.
+
+![Três anéis abertos: o melhor para a build e o motivo de cada um](recursos/exemplo-comparacao.jpg)
 
 Também dá para cadastrar **outros jogos** com itens: você diz quais atributos quer e ele compara.
 
@@ -33,6 +36,7 @@ Tudo funciona só com o controle:
 | No controle | O que acontece |
 | --- | --- |
 | Abrir um menu e passar pelos itens, com o direcional ou o analógico | O item em que você parou é marcado |
+| Apertar o analógico direito em cima do item (Inspecionar) | Todos os quadros abertos são marcados, com o melhor em destaque |
 | Exibir (⧉) + Menu (≡) ao mesmo tempo | Abre o painel do Onion |
 | B, dentro do painel | Volta ao jogo |
 
@@ -42,7 +46,7 @@ Prefere marcar só quando apertar? Troque em **Ajustes**, em **Quando ler a tela
 
 ## As regras do jogo
 
-A [política da GGG](https://www.pathofexile.com/developer/docs) permite ler a tela uma vez por aperto manual. O Onion não lê o Path of Exile 2 em ciclo: com um menu aberto, cada toque seu no controle faz no máximo uma leitura. Durante a luta ele só olha se um menu abriu quando você usa o direcional ou os botões de menu.
+A [política da GGG](https://www.pathofexile.com/developer/docs) permite ler a tela uma vez por aperto manual. O Onion não lê o Path of Exile 2 em ciclo: com um menu aberto, cada toque seu no controle faz no máximo uma leitura. Durante a luta ele só olha se um menu abriu quando você usa o direcional, o clique do analógico direito ou os botões de menu.
 
 A GGG não confirmou se um toque no controle conta como "aperto manual". Se preferir, use a opção **Só no botão**. O registro que o jogo escreve (`Client.txt`) é acompanhado para saber o seu nível.
 
@@ -67,6 +71,6 @@ npm run olho         # compila o leitor de tela (Windows, .NET SDK)
 npm start
 ```
 
-Cada jogo é uma pasta em `src/jogos`, com `jogo.js` (`info`, `lerTela` e `avaliar`) e as builds em `builds/`. A cada envio, o GitHub testa em um Windows de verdade e publica o instalador quando a versão do `package.json` muda.
+Cada jogo é uma pasta em `src/jogos`, com `jogo.js` (`info`, `lerTela`, `avaliar` e `comparar`) e as builds em `builds/`. A cada envio, o GitHub testa em um Windows de verdade e publica o instalador quando a versão do `package.json` muda.
 
 Dados e licenças de terceiros: [AVISOS.md](AVISOS.md). Licença do Onion: [LICENCA.md](LICENCA.md).

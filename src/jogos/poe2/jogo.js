@@ -1,6 +1,6 @@
 // Pacote do Path of Exile 2. Cada jogo do Onion é uma pasta com este formato:
 //   info (nome, janela, regra de leitura), lerTela(foto) e avaliar(item, contexto).
-const { lerTela, ITENS, idx } = require('./ler'), { avaliar, faltam, nota } = require('./avaliar'), { linhas } = require('../../nucleo/quadros'), { chave } = require('../../nucleo/texto');
+const { lerTela, refina, ITENS, idx } = require('./ler'), { avaliar, comparar, faltam, nota } = require('./avaliar'), { linhas } = require('../../nucleo/quadros'), { chave } = require('../../nucleo/texto');
 const porEn = new Map(ITENS.map(i => [i[1], i]));
 const USO = {
   'Exalted Orb': 'Põe um atributo novo em item amarelo. É a moeda do dia a dia.', 'Divine Orb': 'Sorteia de novo os números dos atributos. É a moeda mais valiosa do comércio: não gaste.', 'Chaos Orb': 'Troca um atributo de um item amarelo.',
@@ -11,6 +11,7 @@ const USO = {
 // com qualquer menu aberto, o jogo escreve no rodapé o que cada botão faz. Durante a luta não escreve nada.
 const LEGENDA = /pegar|equipar|selecionar|fechar|voltar|navegar|expandir|menu ?de ?cria|verifica.{1,4} ?de ?pre|gerenciar|encaixes|bate.?papo|limpar ?busca|editar ?(pesquisa|filtro)|aplicar ?mudan|recentralizar|largar|desempilhar|mover (em lote|r.pido)|sele.{1,4} ?de ?gemas|inspecionar|desvincular|atribui/;
 const temMenu = brutas => LEGENDA.test(chave(brutas.map(l => l.map(w => w[0]).join(' ')).join(' ')));
+const temInspecao = brutas => /expandir/.test(chave(brutas.map(l => l.map(w => w[0]).join(' ')).join(' '))); // legenda do Modo de Inspeção
 module.exports = {
   info: {
     id: 'poe2', nome: 'Path of Exile 2', processo: 'PathOfExileSteam|PathOfExile|PathOfExile_x64|PathOfExile_x64Steam', titulo: 'Path of Exile 2',
@@ -18,5 +19,5 @@ module.exports = {
     aviso: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.", telas: ['itens', 'habilidades', 'passivas', 'filtro'], moeda: 'Orbe Exaltado',
     registro: ['steamapps/common/Path of Exile 2/logs/Client.txt', 'Grinding Gear Games/Path of Exile 2/logs/Client.txt'],
   },
-  lerTela, temMenu, avaliar, faltam, nota, uso: USO, base: en => (porEn.get(en) || [])[0], porEn, linhas,
+  lerTela, refina, temMenu, temInspecao, avaliar, comparar, faltam, nota, uso: USO, base: en => (porEn.get(en) || [])[0], porEn, linhas,
 };

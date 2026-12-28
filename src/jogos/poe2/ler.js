@@ -1,6 +1,7 @@
 // Entende uma foto do Path of Exile 2 em português: item, gema, lista de Habilidades ou árvore de Passivas.
 const { linhas, quadros } = require('../../nucleo/quadros');
 const { chave, parecido, semelhanca, Indice, numero } = require('../../nucleo/texto');
+const P = require('./paineis'), DIG = require('../../nucleo/algarismos');
 const ITENS = require('./dados/itens.json'), ATRIB = require('./dados/atributos.json');
 
 const CLASSES = { // como o jogo escreve a classe na janelinha -> categoria
@@ -14,7 +15,7 @@ const LUGAR = { 'Two Hand Sword': 'arma', 'One Hand Sword': 'arma', 'Two Hand Ax
 const BOTOES = /^(equipar|equipado|desequipar|resgatar do bau|bau|usar|comprar item|inspecionar|comparar|vender|largar|mostrar missao|gravar gema.*|desvincular.*|selecao de gemas|pegar)$/;
 
 const MIUDAS = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'a', 'o', 'em', 'com']);
-const bonito = t => t.toLocaleLowerCase('pt-BR').replace(/å/g, 'ã').replace(/ä/g, 'ã').replace(/ö/g, 'õ').split(/\s+/).map((p, i) => (i && MIUDAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1))).join(' ');
+const bonito = t => t.replace(/(^|\s)[^\p{L}\s]+(?=\s|$)/gu, ' ').trim().toLocaleLowerCase('pt-BR').replace(/å/g, 'ã').replace(/ä/g, 'ã').replace(/ö/g, 'õ').split(/\s+/).map((p, i) => (i && MIUDAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1))).join(' ');
 const semGrau = s => s.replace(/\s+[IVX1l|]+$/, '');
 const idx = {
   base: new Indice(ITENS.filter(i => i[2] === 'ITEM'), i => i[0]), unico: new Indice(ITENS.filter(i => i[2] === 'UNIQUE'), i => i[0]), gema: new Indice(ITENS.filter(i => i[2] === 'GEM'), i => i[0]),
@@ -44,10 +45,11 @@ function atributo(t) {
   if (q > n.length) return null;
   // "10%" lido como "1096": o sinal de porcento virou 96
   const pcs = [...pt.matchAll(/#(%?)/g)].map(x => x[1] === '%');
-  const valores = n.slice(0, Math.max(1, q)).map((x, i) => { let v = x.v; if (pcs[i] && !x.pc && /\d9[6G]$/.test(x.cru)) v = numero(x.cru.slice(0, -2)); return nega ? -v : v; });
+  const valores = n.slice(0, Math.max(1, q)).map((x, i) => { let v = x.v; if (pcs[i] && !x.pc && /\d9[6G]$/.test(x.cru)) v = numero(x.cru.slice(0, -2)); return nega ? -v : v; }); if (valores[0] === 0) return null;
   // "+22%" lido como "422%": o jogo sempre põe sinal nestes atributos, então um 4 na frente, sem sinal, é o +
   if (semSinal && /^#%? to /.test(en) && valores.length === 1) { const c = String(Math.abs(valores[0])), menor = parseFloat(c.slice(1)); if (c.length > 1 && (!faixa1.length || (menor >= faixa1[0] && menor <= faixa1[1]))) valores[0] = menor; }
-  return { pt, en, melhor, valores, nota: r.nota };
+  const x = Math.abs(valores[0]), torto = /\d\)|\(\d|\d-\d/.test(t.replace(/[({\[]\s*-?[\d.,]+\s*[—–-]\s*-?[\d.,]+\s*[)}\]]/g, '')), cabe = !torto && (!faixa1.length || (x >= Math.min(...faixa1.map(Math.abs)) && x <= Math.max(...faixa1.map(Math.abs))) || q > 1);
+  return { pt, en, melhor, valores, nota: r.nota, ...(faixa1.length ? { faixa: faixa1 } : {}), ...(cabe ? {} : { duvida: true }) };
 }
 // tenta a linha sozinha e, se não der, junto com a de baixo (atributo quebrado em duas linhas)
 function atributos(ls) {
@@ -77,9 +79,9 @@ const faixas = s => [...String(s || '').replace(/[—–~]/g, '-').matchAll(/(\d
 const chave2 = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[—–]/g, '-').replace(/\s*([:.,-])\s*/g, '$1');
 
 // item mágico traz a base no começo do nome ("Rubi Impactante do Arremesso"): procura do maior pedaço para o menor
-function acheBase(t) {
+function acheBase(t, classe) {
   const ps = t.replace(/ de qualidade superior$/i, '').split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)); let m = null;
-  for (let n = Math.min(ps.length, 6); n >= 1; n--) { const s = ps.slice(0, n).join(' '); if (parecido(s).length < 4) break; const r = idx.base.acha(s, n === ps.length ? .8 : .88); if (r && (!m || r.nota > m.nota + .06)) m = r; if (m && n === ps.length) break; }
+  for (let n = Math.min(ps.length, 6); n >= 1; n--) { const s = ps.slice(0, n).join(' '); if (parecido(s).length < 4) break; let r = idx.base.acha(s, n === ps.length || classe ? .8 : .88); if (r && classe && r.nota < .88 && r.item[3] !== classe) r = null; if (r && (!m || r.nota > m.nota + .06)) m = r; if (m && n === ps.length) break; }
   return m;
 }
 const ehBruta = t => ['gema de habilidade bruta', 'gema de reforco bruta', 'gema de espirito bruta'].find(g => semelhanca(parecido(t.replace(/\(.*$/, '')), parecido(g)) > .8);
@@ -87,14 +89,14 @@ const ehBruta = t => ['gema de habilidade bruta', 'gema de reforco bruta', 'gema
 function item(q) {
   const ls = q.linhas, tx = ls.map(l => chave(l.t)); let ic = -1, classe = null;
   for (let i = 0; i < Math.min(ls.length, 7); i++) {
-    const s = tx[i].replace(/\s*nivel do item.*$/, '').trim(); if (s.length > 24) continue;
+    const s = tx[i].replace(/\s*n\S{1,4}[li1] ?d\S{0,2} ?\S{1,3}em\b.*$/, '').trim(); if (s.length > 24) continue;
     const c = idx.classe.acha(s, s.length < 7 ? .74 : .8); if (c) { ic = i; classe = CLASSES[c.item]; break; }
   }
   const pilha = ls.findIndex((l, i) => i < 5 && semelhanca(parecido('tamanho da pilha'), parecido(l.t).slice(0, 14)) > .72);
-  const topo = ls.slice(0, ic > 0 ? ic : pilha > 0 ? pilha : Math.min(3, ls.length));
+  const cab = ls.findIndex((l, i) => i > 0 && (/[:;]\s*\S/.test(l.t) || P.ehNivel(l.t) || /\bitem \d+$/.test(tx[i]))), topo = ls.slice(0, ic > 0 ? ic : pilha > 0 ? pilha : cab > 0 && cab < 4 ? cab : Math.min(3, ls.length));
   const corpo = ls.slice(ic >= 0 ? ic + 1 : pilha >= 0 ? pilha + 1 : topo.length);
   const equipado = tx.some(t => /^equ[il]pad[oa0]\b/.test(t) || (semelhanca(t, 'equipado') > .85 && !/^equipar/.test(t)));
-  const base = topo.map(l => acheBase(l.t)).filter(Boolean).sort((a, b) => b.nota - a.nota)[0];
+  const base = topo.map(l => acheBase(l.t, classe)).filter(Boolean).sort((a, b) => b.nota - a.nota)[0];
   const cor = topo.length ? COR(topo[0].c) : 'normal';
   // moeda, runa, núcleo, gema bruta
   const bruta = ls.slice(0, 3).map(l => [ehBruta(l.t), l]).find(b => b[0]);
@@ -108,7 +110,8 @@ function item(q) {
   if (ic < 0 && !base && !uBase) return null;
   const cat = classe || (base && base.item[3]) || (uBase && uBase[3]) || ''; const { out } = atributos(corpo.filter(l => !BOTOES.test(chave(l.t))));
   if (ic < 0 && out.length < 1) return null;
-  const cp = campos(corpo), f = faixa(cp.fisico), el = ['elemental', 'fogo', 'frio', 'eletrico', 'caos'].flatMap(k => faixas(cp[k])), am = String(cp.aps || '').match(/(\d)\s*[.,]\s*(\d+)/), aps = am ? +(am[1] + '.' + am[2]) : null;
+  const rl = corpo.find(l => P.ehRequer(l.t)); if (rl) for (let i = out.length - 1; i >= 0; i--) if (out[i].y < rl.y) out.splice(i, 1); // acima de "Requer" são dados da peça, não atributos
+  const cp = campos(corpo), f = faixa(cp.fisico), el = ['elemental', 'fogo', 'frio', 'eletrico', 'caos'].flatMap(k => faixas(cp[k])), am = String(cp.aps || '').match(/(\d)\s*[.,]\s*(\d+)/), sem = String(cp.aps || '').match(/^\D*(\d)(\d\d)\D*$/), aps = am ? +(am[1] + '.' + am[2]) : sem ? +(sem[1] + '.' + sem[2]) : null;
   const rq = String(cp.requer || '').match(/v[eao]l\s*:?\s*(\d+)/i) || val(corpo, /nivel (\d+)/);
   const it = { tipo: 'equipamento', lugar: LUGAR[cat] || '', categoria: cat, raridade: cor === 'moeda' ? 'raro' : cor, nome: bonito((topo[0] || { t: '' }).t), base: base ? base.item[0] : bonito((topo[1] || { t: '' }).t), equipado, classeLida: !!classe, atributos: out, quadro: q, seguro: !!(classe || base || uBase) };
   if (uBase && !base) it.base = uBase[0];
@@ -117,7 +120,11 @@ function item(q) {
   if (f || el.length) { it.fisico = f || [0, 0]; it.aps = aps; if (aps) { it.dpsFisico = (it.fisico[0] + it.fisico[1]) / 2 * aps; it.dpsTotal = it.dpsFisico + el.reduce((s, m) => s + (m[0] + m[1]) / 2, 0) * aps; } }
   for (const k of ['armadura', 'evasao', 'escudo']) { const m = String(cp[k] || '').match(/\d+/); if (m) it[k] = +m[0]; }
   const azul = corpo.filter(l => { const [r, g, b] = l.c; return b - r > 14 && l.t.length > 9 && !BOTOES.test(chave(l.t)); }); it.perdidas = azul.filter(l => !out.some(a => Math.abs(a.y - l.y) < 4 || (a.y2 && l.y >= a.y - 3 && l.y <= a.y2 + 3))).length;
-  it.corrompido = tx.some(t => t === 'corrompido');
+  it.corrompido = tx.some(t => t === 'corrompido'); if (cp.qualidade) { const m = cp.qualidade.match(/\d+/); if (m) it.qualidade = Math.min(+m[0], 50); }
+  if (tx.some(t => semelhanca(t, 'sem identificacao') > .75)) it.semIdentificar = true;
+  if (cat === 'Flask') { const m = tx.map(t => t.match(/recupera (\d[\d ]*) de (vida|mana)/)).find(Boolean); if (m) it.recupera = { n: +m[1].replace(/ /g, ''), de: m[2] }; }
+  if (rl && (rl.ws || []).some(w => w.c[0] > 150 && w.c[0] - w.c[1] > 80 && w.c[0] - w.c[2] > 80)) it.naoPode = true; // o jogo pinta de vermelho o que falta
+  const eq = ls.map(l => l.t.match(/equ\S{4,6}\s*[:;.]?\s*con\S{4,6}\s+de\s+ar\S{2,3}\s+([IVl1|]{1,3})\s*$/i)).find(Boolean); if (eq) it.conjunto = Math.min(3, eq[1].length);
   return it;
 }
 
@@ -157,7 +164,63 @@ function habilidades(ls) {
   return out;
 }
 
-function lerTela(r) {
+// ---------- comparação: vários quadros abertos ao mesmo tempo ----------
+const ouro = c => c[0] - c[2] > 24 && Math.abs(c[0] - c[1]) < 26, historia = c => c[0] - c[1] > 40 && c[1] - c[2] > 10, colorida = l => !historia(l.c) && (l.c[2] - l.c[0] > 7 || ouro(l.c));
+const zona = ls => { const i = ls.findIndex(l => P.ehRequer(l.t)); let j = ls.findIndex((l, k) => k > i && P.ehPe(l.t)); if (j < 0) j = ls.length; return i < 0 ? [] : ls.slice(i + 1, j); }; // entre "Requer" e o rodapé ficam os atributos
+function peso(l) { // de duas leituras da mesma linha, qual presta mais
+  const a = atributo(l.t); if (a) return 3 + a.nota + (a.duvida ? -1.5 : a.faixa ? .5 : 0); if (Object.keys(campos([l])).length) return 2.6;
+  const b = l.t.length < 60 && !/[:;]/.test(l.t) ? Math.max(...[idx.base.acha(l.t, .72), idx.unico.acha(l.t, .72)].map(x => (x ? x.nota : 0))) : 0; return b ? 1 + b : P.ehPe(l.t) || P.ehNivel(l.t) || P.ehRequer(l.t) ? 1.5 : Math.min(.9, l.t.length / 100);
+}
+function funde(a, b, h) { const out = b.map(l => ({ l, p: peso(l) })); for (const l of a) { const q = out.find(o => Math.abs(o.l.y + o.l.h / 2 - l.y - l.h / 2) < h * .6), p = peso(l); if (!q) out.push({ l, p }); else if (p > q.p + .01) { q.l = l; q.p = p; } } return out.map(o => o.l).sort((x, y) => x.y - y.y); }
+const quadro = (ls, p, borda = []) => { // a moldura do quadro é simétrica: uma beirada conhecida dá a outra
+  const e = borda[0] != null && borda[0] > p.x0 - p.h * 2 ? p.cf - borda[0] : 0, d = borda[1] != null && borda[1] < p.x1 + p.h * 4 ? borda[1] - p.cf : 0, m = Math.max(p.hw, e || d); return { linhas: ls, x: p.cf - m, y: p.topo, w: m * 2, h: p.fim - p.topo };
+};
+// a linha perdeu o começo, o fim ou o número: ainda dá para saber qual é o atributo
+const PT = ATRIB.map(a => parecido(a[0].replace(/^[^\p{L}#\d+-]+/u, '').replace(/#/g, '')).replace(/%/g, ''));
+const PISTA = [[/^a?for[cg]a$/, '# to Strength', 1], [/^a?destre[zs]a$/, '# to Dexterity', 1], [/^a?inte[il]igen[cg]ia$/, '# to Intelligence', 1], [/encontrad|raridad/, '#% increased Rarity of Items found'], [/vidama/, '# to maximum Life'], [/manama/, '# to maximum Mana'], [/movimen/, '#% increased Movement Speed'], [/danodefog/, '#% to Fire Resistance'], [/danodefri/, '#% to Cold Resistance'], [/danodecao/, '#% to Chaos Resistance'], [/adanoel/, '#% to Lightning Resistance'], [/ementais$/, '#% to all Elemental Resistances']]; // última pista: um pedaço que só existe nesse atributo
+function qualAtributo(t) {
+  const m = modelo(t).m.replace(/#/g, ''), k = parecido(m).replace(/[%+-]/g, ''); const curto = PISTA.find(([re, , c]) => c && re.test(k)); if (curto && k.length < 16) return ATRIB.find(a => a[1] === curto[1]); if (k.length < 8) return null; const f = idx.atrib.acha(m, .8); if (f) return f.item;
+  let c = null; if (k.length > 11) for (let i = 0; i < PT.length; i++) { const q = PT[i]; if (q.length <= k.length || q.length > k.length * 2.2) continue; const n = Math.max(semelhanca(q.slice(-k.length), k), semelhanca(q.slice(0, k.length), k)) - (q.length - k.length) / 400; if (n > .86 && (!c || n > c.n)) c = { n, a: ATRIB[i] }; }
+  if (c) return c.a; const g = idx.atrib.acha(m, .7); if (g) return g.item; const f2 = PISTA.find(([re]) => re.test(k)); return f2 ? ATRIB.find(a => a[1] === f2[1]) : null;
+}
+function falhas(it, ls) { // linhas de atributo que não viraram número: guarda qual é o atributo, para saber quanto a dúvida pesa
+  return zona(ls).filter(l => colorida(l) && l.t.length > 9 && !it.atributos.some(a => Math.abs(a.y - l.y) < 4 || (a.y2 && l.y >= a.y - 3 && l.y <= a.y2 + 3))).map(l => { const a = qualAtributo(l.t); return { texto: l.t, en: a ? a[1] : null, pt: a ? a[0] : null, y: l.y }; });
+}
+function montaItem(ls, p, borda) { const it = item(quadro(ls, p, borda)); if (it && it.tipo === 'equipamento') { it.falhas = falhas(it, ls); it.atributos = it.atributos.filter(a => { if (a.duvida) it.falhas.push({ texto: a.pt, en: a.en, pt: a.pt, y: a.y }); return !a.duvida; }); it.perdidas = it.falhas.length; it.painel = p; } return it; }
+const vale = i => (i ? 10 + (i.seguro ? 5 : 0) + (i.atributos || []).length * 2 - (i.falhas || []).length + (i.dpsFisico ? 3 : 0) : 0);
+
+// relê cada quadro ampliado, na mesma foto, e busca nos moldes os números que o leitor do Windows deixou passar
+async function refina(s, r, pede) {
+  const itens = []; let ms = 0;
+  for (const p of s.geo.slice(0, 6)) {
+    const a = P.fileiras(r.linhas, p), g = P.regiao(p, r.W, r.H), q = await pede({ cmd: 'reler', ...g }); ms += q.ms || 0;
+    const b = q.erro ? { ls: [], borda: [] } : P.fileiras(q.linhas, p, 3), borda = [a.borda[0] ?? b.borda[0], a.borda[1] ?? b.borda[1]]; let ls = funde(a.ls, b.ls, p.h); const fora = ls.reduce((m, l, i) => (l.y < p.y - p.h * .5 && P.ehPe(l.t) ? i : m), -1); ls = ls.slice(fora + 1).filter(l => l.y > p.topo - p.h * 3 && (l.y > p.y || l.t.replace(/[^\p{L}]/gu, '').length > 2));
+    for (const l of zona(ls)) { const at = atributo(l.t); if ((at && !at.duvida) || l.t.length < 5 || historia(l.c)) continue; const n = await numero2(l, at, p, r, pede); ms += n.ms; if (n.t) l.t = n.t; }
+    const it = montaItem(ls, p, borda); if (it) itens.push(it);
+  }
+  return { itens, ms };
+}
+// a linha é centralizada: o que falta de um lado aparece como espaço vazio daquele lado
+async function numero2(l, at, p, r, pede) {
+  const m = at ? [at.pt, at.en] : qualAtributo(l.t); if (!m) return { ms: 0 }; const pt = m[0].replace(/^[^\p{L}#\d+-]+/u, ''), lados = [], dir = l.x + l.w, esq2 = 2 * p.cx - dir, dir2 = 2 * p.cx - l.x, h = p.h, tem = l.t.match(/[+-]?\d+(?:[.,]\d+)?(?:\(-?\d[\d.,]*-\d[\d.,]*\))?%?/g), inteira = semelhanca(parecido(modelo(l.t).m.replace(/#/g, '')).replace(/[%+-]/g, ''), parecido(pt.replace(/#/g, '')).replace(/[%+-]/g, '')) > .8;
+  if (!at && tem && tem.length === 1 && pt.split('#').length === 2) { const t = pt.replace(/[+-]?#%?/, tem[0]), a = atributo(t); if (a && !a.duvida) return { t, ms: 0 }; } // o número foi lido, faltou o começo do nome
+  // número lido pela metade ("+1 10-19", "20-2)"): relê só o pedaço dos algarismos
+  const num = w => { const d = w.t.replace(/[^\d()%+-]/g, '').length; return d && d >= w.t.length * .5; };
+  if (/^[+-]?#/.test(pt) && !num(l.ws[0]) && (esq2 < l.x - h || !inteira)) lados.push(['e', Math.max(p.t0 || p.x0, Math.min(esq2, l.x - h * 5) - h * 2.2), l.x + h * .1]); if (/#%?$/.test(pt) && !num(l.ws.at(-1)) && (dir2 > dir + h || !inteira)) lados.push(['d', dir + h * .12, Math.min(p.x1, Math.max(dir2, dir + h * 5) + h * 3)]);
+  if ((at && at.duvida) || (!at && l.ws.some(num))) { for (let i = 0; i < l.ws.length; i++) if (num(l.ws[i])) { let j = i; while (j + 1 < l.ws.length && num(l.ws[j + 1]) && l.ws[j + 1].x - l.ws[j].x - l.ws[j].w < h * 3) j++; const de = l.ws[i - 1], ate = l.ws[j + 1]; lados.push(['s', de ? de.x + de.w + h * .1 : l.ws[i].x - h * 2, ate ? ate.x + h * .1 : l.ws[j].x + l.ws[j].w + h * 2.5, [i, j]]); i = j; } }
+  if (!lados.length) for (let i = 1; i < l.ws.length; i++) { const a = l.ws[i - 1], b = l.ws[i]; if (b.x - a.x - a.w > h * 1.6) lados.push(['m', a.x + a.w - h * .1, b.x + h * .1, i]); }
+  let ms = 0; for (const [lado, x0, x1, i] of lados) {
+    const c = { x: Math.max(0, Math.floor(x0)), y: Math.max(0, Math.floor(l.y + l.h / 2 - h * 1.05)) }; c.w = Math.min(r.W, Math.ceil(x1)) - c.x; c.h = Math.min(r.H, Math.ceil(l.y + l.h / 2 + h * 1.05)) - c.y; if (c.w < h || c.h < h) continue;
+    const f = await pede({ cmd: 'pedaco', ...c }); if (f.erro || !f.cinza) continue; ms += f.ms || 0; const im = { w: c.w, h: c.h, g: new Uint8Array(Buffer.from(f.cinza, 'base64')) }, ds = DIG.le(im, l.y + l.h / 2 - c.y - h / 2, h);
+    for (const d of ds) {
+      const k = DIG.confere(d.texto), puro = d === ds[0] && d.nota > .9 && d.texto.replace(/ /g, '').match(/^(?:[+-]\d{1,3}%?|\d{1,3}(?:[.,]\d{1,2})?%|\d[.,]\d{1,2})$/); if ((lado === 'e' && d.x + d.w < c.w - h * 2) || (lado === 'd' && d.x > h * 2)) continue; let n = k ? k.texto : puro ? puro[0] : null; if (!n) continue; if (lado === 'd') n = n.replace(/^[+-]/, '');
+      const base = inteira || lado === 's' ? l.t : pt.replace(/#%?/, ' ').trim(), t = lado === 'e' ? n + ' ' + base : lado === 'd' ? base + ' ' + n : lado === 's' ? l.ws.map((w, j) => (j === i[0] ? n : j > i[0] && j <= i[1] ? '' : w.t)).filter(Boolean).join(' ') : l.ws.map((w, j) => (j === i ? n + ' ' : '') + w.t).join(' '), a = atributo(t); if (a && !a.duvida) return { t, ms };
+    }
+  }
+  return { ms };
+}
+
+function lerTela(r, prontos) {
   const ls = linhas(r.linhas), W = r.W, H = r.H;
   const titulo = ls.filter(l => l.y < H * .13 && Math.abs(l.x + l.w / 2 - W / 2) < W * .06).map(l => chave(l.t));
   const tela = titulo.some(t => semelhanca(t, 'habilidades') > .8) ? 'habilidades' : titulo.some(t => semelhanca(t, 'passivas') > .8) ? 'passivas' : titulo.some(t => semelhanca(t, 'inventario') > .8) ? 'inventario' : '';
@@ -165,13 +228,17 @@ function lerTela(r) {
   const util = ls.filter(l => l.y > H * .005 && l.y < H * .965), achados = gemas(util).slice(0, 1);
   const NV = /^\W*N[VUY][.:;,]/i, listaNv = ls.filter(l => NV.test(l.t) && l.x < W * .4 && l.y > H * .1), naLista = tela === 'habilidades' || listaNv.length > 2;
   // na tela de Habilidades, as linhas "NV.: 10 | PERFURAR" são a lista, não um item
-  if (!achados.length) for (const q of quadros(naLista ? util.filter(l => !NV.test(l.t) && !(l.x < W * .39 && listaNv.length && l.x >= Math.min(...listaNv.map(n => n.x)) - 90)) : util)) { if (q.linhas.length < 2) continue; const i = item(q); if (i) achados.push(i); }
+  const geo = achados.length || naLista || tela === 'passivas' ? [] : P.geometria(util), dentro = q => geo.some(p => { const x = q.x + q.w / 2, y = q.y + q.h / 2; return x > p.x0 && x < p.x1 && y > p.topo - p.h * 2 && y < p.fim + p.h * 2; });
+  if (prontos) achados.push(...prontos); else if (geo.length > 1) for (const p of geo) { const f = P.fileiras(r.linhas, p), i = montaItem(f.ls, p, f.borda); if (i) achados.push(i); }
+  if (!achados.length || (!prontos && geo.length > 1) || prontos) for (const q of achados[0] && achados[0].tipo === 'gema' ? [] : quadros(naLista ? util.filter(l => !NV.test(l.t) && !(l.x < W * .39 && listaNv.length && l.x >= Math.min(...listaNv.map(n => n.x)) - 90)) : util)) { if (q.linhas.length < 2 || (geo.length > 1 && dentro(q))) continue; const i = item(q); if (i) achados.push(i); }
   const lista = habilidades(ls), saida = { tela: tela || (listaNv.length > 2 ? 'habilidades' : ''), nivel, W, H, linhas: ls.length };
   if (saida.tela === 'habilidades') { saida.habilidades = lista; saida.releitura = [{ x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .26), h: Math.round(H * .66), escala: Math.min(4, 4400 / W) }]; }
   if (achados[0] && achados[0].tipo === 'gema' && saida.tela === 'habilidades') achados[0].encaixada = ls.some(l => l.y > H * .93 && /selecao de gemas|desequipar gemas|gerenciar encaixes/.test(chave(l.t)));
   // o item em foco é o que não está equipado; os equipados servem de comparação
   const itens = achados.filter(a => a.quadro.linhas.length > 1).sort((a, b) => b.seguro - a.seguro || b.quadro.linhas.length - a.quadro.linhas.length);
   saida.foco = itens.find(i => !i.equipado) || itens[0] || null; saida.equipados = itens.filter(i => i.equipado);
+  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.itens = eqs.sort((a, b) => a.quadro.x - b.quadro.x || a.quadro.y - b.quadro.y);
+  saida.inspecao = ls.some(l => l.y > H * .9 && /expandir/.test(chave(l.t)) && /fechar|navegar/.test(chave(l.t))) || ls.some(l => l.y > H * .85 && semelhanca(chave(l.t), 'modo de inspecao') > .75);
   return saida;
 }
-module.exports = { lerTela, atributo, item, gemas, LUGAR, ITENS, idx };
+module.exports = { lerTela, refina, vale, atributo, item, gemas, LUGAR, ITENS, idx };

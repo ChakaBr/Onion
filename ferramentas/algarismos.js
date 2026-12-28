@@ -1,0 +1,16 @@
+// Ensina os moldes dos algarismos com recortes já lidos. Uso: node ferramentas/algarismos.js recortes.json [conferir]
+const fs = require('fs'), path = require('path'), A = require('../src/nucleo/algarismos'), { ALT } = A;
+const am = JSON.parse(fs.readFileSync(process.argv[2])).map(o => ({ ...o, im: { w: o.w, h: o.h, g: new Uint8Array(Buffer.from(o.g, 'base64')) }, ty: o.ty + o.th / 2 - 6.5, th: 13 })).filter(o => o.im.h > 15);
+const LARG = { '+': .5, '-': .36, '(': .34, ')': .34, '%': .8, '.': .24, ',': .24 }, cel = 1.47 / ALT, W = c => Math.round((LARG[c] || .52) / cel);
+function ensina(l) {
+  // começo grosseiro: divide a tinta do recorte pelas larguras esperadas
+  let M = null; const media = cortes => { const s = {}; for (const [t, ls] of cortes) for (const { c, x } of ls) { const w = W(c); if (x < 0 || (x + w) > t.cols) continue; const q = s[c] || (s[c] = { n: 0, v: new Float64Array(w * ALT) }); q.n++; for (let i = 0; i < w * ALT; i++) q.v[i] += t.o[x * ALT + i]; } return Object.fromEntries(Object.entries(s).map(([c, q]) => [c, { ...A.molde(c, W(c), Float32Array.from(q.v, v => v / q.n)), n: q.n }])); };
+  for (const o of l) o.tira = A.tira(o.im, o.ty, o.th);
+  M = media(l.map(o => { const t = o.tira, col = []; for (let i = 0; i < t.cols; i++) { let m = 0; for (let j = 4; j < ALT - 5; j++) m = Math.max(m, t.o[i * ALT + j]); col.push(m); } const p = Math.round(6 / t.c); let a = p; while (a < t.cols && col[a] < .4) a++; let b = t.cols - 1 - p; while (b > 0 && col[b] < .4) b--; const tot = [...o.t].reduce((s, c) => s + W(c), 0), k = (b - a + 1) / tot; let x = a; return [t, [...o.t].map(c => { const r = { c, x: Math.round(x + W(c) * k / 2 - W(c) / 2) }; x += W(c) * k; return r; })]; }));
+  for (let r = 0; r < 8; r++) M = media(l.map(o => { const s = A.sequencia(o.tira, M, [...o.t]); return s ? [o.tira, s.letras] : null; }).filter(Boolean)); return M;
+}
+if (process.argv[3]) { const srcs = [...new Set(am.map(o => o.src))]; let ok = 0, tot = 0, val = 0, mal = 0; const erros = [];
+  for (let f = 0; f < 4; f++) { const te = new Set(srcs.filter((_, i) => i % 4 === f)), M = ensina(am.filter(o => !te.has(o.src))); for (const o of am) if (te.has(o.src)) { const r = A.le(o.im, o.ty, o.th, M)[0], t = r ? r.texto.replace(/ /g, '') : ''; tot++; if (t.includes(o.t)) ok++; else erros.push(o.t + ' -> ' + t + ' ' + (r ? r.nota.toFixed(2) : '')); if (o.t.includes('(')) { const c = A.confere(t); if (c) { c.valor === +o.t.match(/\d+/)[0] ? val++ : mal++; } } } }
+  if (process.argv[4]) { const M = ensina(am); for (const m of Object.values(M)) { console.log(m.c, m.n, m.w); for (let j = 0; j < ALT; j++) console.log(Array.from({ length: m.w }, (_, i) => ' .:-=+*#%@'[Math.min(9, Math.round(m.v[i * ALT + j] * 10))]).join('')); } }
+  console.log('inteiros certos', ok, 'de', tot, '| com faixa: valor certo', val, 'errado', mal, 'de', am.filter(o => o.t.includes('(')).length); console.log(erros.slice(0, 40).join('\n'));
+} else { const M = ensina(am); fs.writeFileSync(path.join(__dirname, '..', 'src', 'nucleo', 'algarismos.json'), JSON.stringify(Object.fromEntries(Object.entries(M).map(([c, m]) => [c, { w: m.w, v: Array.from(m.v, v => String.fromCharCode(65 + Math.round(Math.min(1, v) * 25))).join('') }])))); console.log(Object.entries(M).map(([c, m]) => c + ':' + m.n).join(' ')); }

@@ -56,6 +56,7 @@ namespace Onion {
       switch (cmd) {
         case "ler": return Ler(p);
         case "reler": return Reler(p);
+        case "pedaco": return Pedaco(p);
         case "janela": return Janela(T(p, "processo"), T(p, "titulo"));
         case "controle": Controle.Liga(T(p, "ligado") == "True" || T(p, "ligado") == "true"); return new Dictionary<string, object> { { "ok", true } };
         case "chat": return new Dictionary<string, object> { { "ok", Teclado.Chat(T(p, "processo"), T(p, "titulo"), T(p, "texto")) } };
@@ -135,6 +136,14 @@ namespace Onion {
       return new Dictionary<string, object> { { "linhas", Linhas(Reconhece(c, w, h, esc), c, w, h, esc, x, y) }, { "ms", rel.ElapsedMilliseconds } };
     }
 
+    // uma tirinha da mesma foto, em cinza (canal mais forte): o Onion compara com os moldes dos algarismos
+    static Dictionary<string, object> Pedaco(Dictionary<string, object> p) {
+      if (ultima == null) throw new Exception("nenhuma foto guardada");
+      int x = Math.Max(0, (int)N(p, "x", 0)), y = Math.Max(0, (int)N(p, "y", 0)), w = Math.Min(uW - x, (int)N(p, "w", 0)), h = Math.Min(uH - y, (int)N(p, "h", 0));
+      if (w < 4 || h < 4 || w * h > 400000) throw new Exception("pedaço fora do tamanho");
+      var c = new byte[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int k = ((y + j) * uW + x + i) * 4; c[j * w + i] = Math.Max(ultima[k], Math.Max(ultima[k + 1], ultima[k + 2])); }
+      return new Dictionary<string, object> { { "cinza", Convert.ToBase64String(c) }, { "w", w }, { "h", h }, { "ms", 0 } };
+    }
 
     static Dictionary<string, object> Ler(Dictionary<string, object> p) {
       var rel = Stopwatch.StartNew();
