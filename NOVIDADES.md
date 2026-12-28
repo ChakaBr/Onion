@@ -6,9 +6,16 @@ Habilidades
 - Uma leitura ruim não apaga mais o que ele já sabia.
 - Muitas gemas são reconhecidas pelo desenho, sem precisar passar por cima: Área Amplificada, Profusão de Cargas, Hemocristais, Carga Perpétua e outras.
 
-- Toda habilidade da build de sangramento diz as gemas dela, conferidas uma por uma com o guia: entraram as de Frenesi de Combate, Espeto, Explosão Arenosa e Ventos Talhadores.
-- Quando sobra Espírito, o Onion avisa qual habilidade já dá para ligar.
+- **Tela de escolher a gema:** ao gravar uma gema bruta, o Onion põe um número em cima de cada habilidade da build que dá para liberar ou subir de nível, na ordem, com a lista ao lado.
+- Quando sobra Espírito, ele avisa qual habilidade já dá para ligar.
 - Gema a mais em um encaixe, com as do guia já no lugar, agora diz **PODE FICAR**.
+
+Qualquer build
+
+- Ao colar um link, o Onion carrega **todas as habilidades de todas as etapas do guia, cada uma com as gemas dela**. As de outra etapa dizem de quando são, e as gemas de etapas anteriores aparecem como **POR ENQUANTO**, com o nome da que entra no lugar.
+- Se o guia não disser as gemas de alguma habilidade, a build mostra quais.
+- Quem já importou uma build: abra Builds e aperte **Carregar de novo do guia**.
+- A build de sangramento foi conferida de novo com o guia, habilidade por habilidade.
 
 Passivas
 

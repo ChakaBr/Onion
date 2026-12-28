@@ -6,7 +6,7 @@ const eu0 = () => ({ nivel: 47, equipado: {}, postas: {}, niveisGemas: {}, feito
 
 test('níveis das gemas: conferidos em duas fontes', () => {
   for (const [n, v] of Object.entries({ 'Rending Dash': 5, 'Herald of Ash': 4, 'Herald of Ice': 4, 'Herald of Thunder': 4, 'Withering Presence': 4, 'Bone Shrapnel': 2, Crater: 2, 'Rage III': 5, Perforate: 5, 'Swift Affliction II': 3 })) if (CORTE[n] !== undefined || GE[n]) assert.equal(CORTE[n], v, n);
-  for (const h of minha.habilidades) for (const g of [h, ...h.suportes]) assert.ok(CORTE[g.en] > 0, 'sem nível: ' + g.en);
+  for (const h of minha.habilidades) for (const g of [...(h.fixa ? [] : [h]), ...h.suportes]) assert.ok(CORTE[g.en] > 0, 'sem nível: ' + g.en);
 });
 test('gema bruta nunca oferece o que pede nível maior', () => {
   const eu = eu0(), c = ctx(minha, eu); for (let n = 1; n <= 20; n++) { for (const esp of ['reforco', 'habilidade', 'espirito']) { eu.niveisGemas = { Perforate: 5 }; const r = jogo.avaliar(bruta(esp, n), c); for (const g of r.gemas || []) assert.ok(CORTE[g.en] <= n, `nível ${n} ofereceu ${g.en}, que pede ${CORTE[g.en]}`); } }
@@ -66,3 +66,14 @@ test('preços: cópia atrasada chama a segunda fonte, uma vez só', async () => 
   const p = new Precos(f, busca, 'Onion-PoE2/teste'); await p.atualiza(); assert.equal(p.d.fonte, 'poe2scout'); assert.equal(p.d.itens['Divine Orb'][0], 350); assert.equal(p.d.itens['Só no antigo'][0], 7); assert.equal(p.erro, null); assert.ok(quem.includes('Onion-PoE2/teste')); const antes = n; p.ultima = 0; await p.atualiza(); assert.equal(n, antes, 'não repete dentro do prazo'); assert.equal(new Precos(f).d.itens['Divine Orb'][0], 350, 'fica guardado');
 });
 test('Pix: cada valor com código próprio e só a chave aleatória', () => { const d = JSON.parse(fs.readFileSync(path.join(__dirname, '../recursos/doacao.json'))); for (const v of d.valores) { assert.equal(v.copiaECola, pix.copiaECola(v.valor)); assert.match(v.copiaECola, new RegExp(`540[45]?6?${String(v.valor)}\\.00|54\\d\\d${v.valor}\\.00`)); assert.equal(pix.crc16(v.copiaECola.slice(0, -4)), v.copiaECola.slice(-4)); assert.ok(fs.existsSync(path.join(__dirname, `../src/tela/pix/${v.valor}.png`))); } assert.match(d.pedido, /^https:\/\/github\.com\/ChakaBr\/Onion\/issues\/new\?/); });
+
+test('link de guia: todas as habilidades de todas as etapas, cada uma com as gemas dela', () => {
+  const g = require('./dados/guia-etapas.json'), fim = im.doGuia(g, undefined, jogo.porEn), de = (r, en) => r.habilidades.find(h => h.en === en), nomes = l => l.map(s => s.en); assert.equal(new Set(fim.habilidades.map(h => h.en)).size, fim.habilidades.length, 'sem repetir'); assert.deepEqual(fim.perdidas, []);
+  const noGuia = new Set(g.etapas.flatMap(e => e.gemas.map(x => im.gemaDe(x.nome)))); assert.equal(fim.habilidades.length, noGuia.size); for (const e of g.etapas) for (const x of e.gemas) if (x.suportes.length) assert.ok(de(fim, im.gemaDe(x.nome)).suportes.length, x.nome);
+  assert.deepEqual(nomes(de(fim, 'Combat Frenzy').suportes), ['Charge Profusion II', 'Lunar Bombardment']); assert.equal(de(fim, 'Skewer').antes, true); assert.match(de(fim, 'Skewer').quando, /^Nas etapas Act 2 a Act 3$/); assert.ok(de(fim, 'Perforate').outras.some(o => o.en === 'Crescendo I' && o.etapa === 'Act 1 a Act 2')); assert.equal(de(fim, 'Blade Conduit').suportes.length, 5);
+  const cedo = im.doGuia(g, 2, jogo.porEn); assert.match(de(cedo, "Gladiator's Prowess").quando, /^A partir da etapa 85 Update$/); assert.equal(de(cedo, "Gladiator's Prowess").suportes.length, 3); assert.equal(de(cedo, 'Perforate').quando, undefined); assert.ok(de(cedo, 'Perforate').outras.find(o => o.en === 'Rage III').depois);
+});
+test('gema de outra etapa do guia não é tratada como errada', () => {
+  const g = require('./dados/guia-etapas.json'), r = im.doGuia(g, 2, jogo.porEn), b = { ...minha, habilidades: r.habilidades }, c = eu => require('../src/nucleo/contexto')({ jogo, build: b, eu: { nivel: 30, equipado: {}, postas: {}, niveisGemas: {}, ...eu } }), av = (nome, en) => jogo.avaliar({ tipo: 'gema', suporte: true, nome, en }, c());
+  assert.equal(av('Crescente I', 'Crescendo I').palavra, 'POR ENQUANTO'); assert.match(av('Fúria III', 'Rage III').motivo, /Perfurar/); assert.equal(av('Aparo Estilhaçante', 'Shattering Parry').palavra, 'POR ENQUANTO'); assert.equal(av('Geleira', 'Glacier').palavra, 'NÃO É DA BUILD');
+});

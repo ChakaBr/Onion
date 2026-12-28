@@ -1,7 +1,7 @@
 // Entende uma foto do Path of Exile 2 em português: item, gema, lista de Habilidades ou árvore de Passivas.
 const { linhas, quadros } = require('../../nucleo/quadros');
 const { chave, parecido, semelhanca, Indice, numero } = require('../../nucleo/texto');
-const EN = require('./encaixes'), MER = require('./mercado'), P = require('./paineis'), DIG = require('../../nucleo/algarismos');
+const EN = require('./encaixes'), MER = require('./mercado'), P = require('./paineis'), DIG = require('../../nucleo/algarismos'), GR = require('./gravar');
 const ITENS = require('./dados/itens.json'), ATRIB = require('./dados/atributos.json');
 
 const CLASSES = { // como o jogo escreve a classe na janelinha -> categoria
@@ -254,6 +254,7 @@ function lerTela(r, prontos) {
   const ls = linhas(r.linhas), W = r.W, H = r.H;
   const titulo = ls.filter(l => l.y < H * .13 && Math.abs(l.x + l.w / 2 - W / 2) < W * .06).map(l => chave(l.t));
   const tela = titulo.some(t => semelhanca(t, 'habilidades') > .8) ? 'habilidades' : titulo.some(t => semelhanca(t, 'passivas') > .8) ? 'passivas' : titulo.some(t => semelhanca(t, 'inventario') > .8) ? 'inventario' : r.mercado || MER.onde(ls, W, H) ? 'mercado' : '';
+  if (GR.ehGravar(ls, W, H)) return { tela: 'gravar', nivel: null, personagem: null, W, H, linhas: ls.length, foco: null, equipados: [], itens: [], geo: [], buracos: 0, inspecao: false, lista: null, opcoes: GR.opcoes(ls, W, H, idx) };
   const nv = ls.find(l => l.y < H * .08 && l.x < W * .2 && /^n[vuy]/i.test(l.t)), nivel = nv ? +(nv.t.match(/(\d+)\s*$/) || [])[1] || null : null;
   // o nome do personagem fica logo acima do nível
   const nm = nv && ls.find(l => l !== nv && l.y < nv.y && l.y + l.h > nv.y - nv.h * 3 && Math.abs(l.x - nv.x) < nv.h * 4 && /^[\p{L}\d_]{3,24}$/u.test(l.t.replace(/^\W+|\W+$/gu, ''))), personagem = nm ? nm.t.replace(/^\W+|\W+$/gu, '') : null;
