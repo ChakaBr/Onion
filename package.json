@@ -1,11 +1,11 @@
 {
   "name": "onion",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "description": "Assistente de builds que roda uma camada acima do jogo",
   "main": "src/main/principal.js",
   "scripts": {
     "start": "electron .",
-    "teste": "node --test testes/leitor.test.js testes/partes.test.js testes/comparar.test.js",
+    "teste": "node --test testes/leitor.test.js testes/partes.test.js testes/comparar.test.js testes/habilidades.test.js",
     "olho": "dotnet build olho/olho.csproj -c Release -o olho/bin/saida",
     "instalador": "electron-builder --win --publish never"
   },

@@ -1,6 +1,6 @@
 // Pacote do Path of Exile 2. Cada jogo do Onion é uma pasta com este formato:
 //   info (nome, janela, regra de leitura), lerTela(foto) e avaliar(item, contexto).
-const { lerTela, encaixes, mercado, refina, ITENS, ATRIB, idx } = require('./ler'), { avaliar, comparar, faltam, nota } = require('./avaliar'), { linhas } = require('../../nucleo/quadros'), { sincroniza } = require('./icones'), { chave } = require('../../nucleo/texto');
+const { lerTela, encaixes, mercado, refina, ITENS, ATRIB, idx } = require('./ler'), { avaliar, comparar, faltam, corte, nota } = require('./avaliar'), { linhas } = require('../../nucleo/quadros'), { sincroniza } = require('./icones'), { chave } = require('../../nucleo/texto');
 const porEn = new Map(ITENS.map(i => [i[1], i])), PT = new Map(ATRIB.map(a => [a[1], a[0]]).reverse());
 const USO = {
   'Exalted Orb': 'Põe um atributo novo em item amarelo. É a moeda do dia a dia.', 'Divine Orb': 'Sorteia de novo os números dos atributos. É a moeda mais valiosa do comércio: não gaste.', 'Chaos Orb': 'Troca um atributo de um item amarelo.',
@@ -19,5 +19,5 @@ module.exports = {
     aviso: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.", telas: ['itens', 'habilidades', 'passivas', 'filtro'], moeda: 'Orbe Exaltado',
     registro: ['steamapps/common/Path of Exile 2/logs/Client.txt', 'Grinding Gear Games/Path of Exile 2/logs/Client.txt'],
   },
-  lerTela, encaixes, mercado, sincroniza, refina, temMenu, temInspecao, avaliar, comparar, faltam, nota, uso: USO, base: en => (porEn.get(en) || [])[0], porEn, linhas, pt: en => PT.get(en) || en,
+  lerTela, encaixes, mercado, sincroniza, refina, temMenu, temInspecao, avaliar, comparar, faltam, corte, nota, uso: USO, base: en => (porEn.get(en) || [])[0], porEn, linhas, pt: en => PT.get(en) || en,
 };

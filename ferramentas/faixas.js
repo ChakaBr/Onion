@@ -1,7 +1,14 @@
-// Gera dados/faixas.json: até quanto cada atributo chega, por tipo de peça e por nível. Fonte: RePoE (dados do próprio jogo).
-// uso: node ferramentas/faixas.js <tierdata.json>
-const fs = require('fs'), path = require('path'), D = path.join(__dirname, '../src/jogos/poe2/dados'), A = JSON.parse(fs.readFileSync(path.join(D, 'atributos.json'))), M = JSON.parse(fs.readFileSync(process.argv[2])).mods;
-const limpa = t => t.toLowerCase().replace(/\[([^\]|]*\|)?([^\]]*)\]/g, '$2').replace(/^\+/, '').replace(/[+-](?=#)/g, '').replace(/\s+/g, ' ').trim(), pt = new Map(); for (const [p, e] of A) { const k = limpa(e); if (!pt.has(k)) pt.set(k, e); }
-const TAGS = ['ring', 'amulet', 'belt', 'boots', 'gloves', 'helmet', 'body_armour', 'shield', 'quiver', 'focus', 'armour', 'str_armour', 'dex_armour', 'int_armour', 'two_hand_weapon', 'one_hand_weapon', 'sword', 'axe', 'mace', 'weapon', 'bow', 'crossbow', 'spear', 'flail', 'warstaff', 'staff', 'wand', 'sceptre', 'dagger', 'claw', 'talisman', 'jewel', 'strjewel', 'dexjewel', 'intjewel', 'flask', 'life_flask', 'mana_flask', 'utility_flask', 'charm', 'default'];
-const out = {}; let n = 0; const sem = []; for (const [t, l] of Object.entries(M)) { const en = pt.get(limpa(t)); if (!en) { sem.push(t); continue; } const f = {}; for (const m of l) { const s = m.s.filter(([g]) => TAGS.includes(g)), k = m.k + '|' + s.map(([g, w]) => (w ? '' : '-') + g).join(' '); if (!s.some(([, w]) => w) || !m.r || !m.r[0]) continue; (f[k] = f[k] || []).push([m.l, ...m.r.slice(0, 2).flat()]); } for (const k in f) f[k].sort((a, b) => a[0] - b[0]); if (Object.keys(f).length) { out[en] = f; n++; } }
-fs.writeFileSync(path.join(D, 'faixas.json'), JSON.stringify(out)); console.log(n, 'atributos,', sem.length, 'sem par'); if (process.argv[3]) console.log(sem.slice(0, 60).join('\n'));
+// Gera dados/faixas.json: até quanto cada atributo chega, por tipo de peça e por nível.
+// Fonte: "item mods 2.json" do Exile UI (MIT), que vem dos dados do próprio jogo (RePoE).
+// uso: node ferramentas/faixas.js "<Exile-UI>/data/global/item mods 2.json"
+const fs = require('fs'), path = require('path'), D = path.join(__dirname, '../src/jogos/poe2/dados'), A = JSON.parse(fs.readFileSync(path.join(D, 'atributos.json'))), M = JSON.parse(fs.readFileSync(process.argv[2])).universal;
+const limpa = t => t.toLowerCase().replace(/[+-](?=#)/g, '').replace(/\s+/g, ' ').trim(), nome = new Map(); for (const [, e] of A) if (!nome.has(limpa(e))) nome.set(limpa(e), e);
+const out = {}; for (const [grupo, l] of Object.entries(M)) {
+  if (/Essence|Alloy|HandWraps|Genesis|Influence|Abyss|Crafted/i.test(grupo)) continue; // só o que nasce em item comum
+  for (const m of l) {
+    if (m.text.length !== 1) continue; const [t, ...faixas] = m.text[0], en = nome.get(limpa(t.replace(/\.\*/g, '#').replace(/^(\D*)(\d+)(\D*)$/, faixas[0] && faixas[0].length === 1 ? '$1#$3' : '$&'))); if (!en) continue;
+    const pos = m.weights.filter(w => w[1]).map(w => w[0]), neg = m.weights.filter(w => !w[1]).map(w => '-' + w[0]); if (!pos.length) continue; const ordem = m.weights.map(w => (w[1] ? '' : '-') + w[0]).join(' ');
+    const k = (/^of /.test(m.name) ? 's' : 'p') + '|' + ordem, v = faixas.flatMap(f => (f.length > 1 ? f : [f[0], f[0]])).slice(0, 4), o = out[en] || (out[en] = {}); (o[k] = o[k] || []).push([m.level, ...v]);
+  }
+}
+for (const o of Object.values(out)) for (const l of Object.values(o)) l.sort((a, b) => a[0] - b[0]); fs.writeFileSync(path.join(D, 'faixas.json'), JSON.stringify(out)); console.log(Object.keys(out).length, 'atributos');
