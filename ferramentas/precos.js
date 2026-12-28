@@ -1,8 +1,10 @@
-// Roda no GitHub a cada 2 horas: baixa a economia do poe.ninja e grava uma tabela pequena, tudo em Orbe Exaltado.
+// Roda no GitHub de hora em hora: baixa a economia do poe.ninja e grava uma tabela pequena, tudo em Orbe Exaltado.
 const fs = require('fs'), BASE = 'https://poe.ninja/poe2/api/economy/', UA = { 'User-Agent': 'Onion-PoE2/1.0 (contato: github.com/ChakaBr/Onion)' };
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 async function pega(u) { for (let i = 0; i < 3; i++) { const r = await fetch(BASE + u, { headers: UA }); if (r.ok) return r.json(); if (r.status === 404) return null; await pausa(4000 * (i + 1)); } throw new Error('sem resposta: ' + u); }
 (async () => {
+  // o agendamento do GitHub atrasa e às vezes pula: ele chama várias vezes por hora, e aqui só segue se a tabela já tem 50 minutos
+  if (process.env.SE_VELHA) { const v = await fetch('https://raw.githubusercontent.com/ChakaBr/Onion/precos/poe2.json').then(r => r.json()).catch(() => null), min = v ? (Date.now() - new Date(v.em)) / 6e4 : 1e9; if (min < 50) { console.log('tabela de ' + Math.round(min) + ' minutos: ainda serve'); return; } }
   const ligas = await pega('leagues'), liga = ligas[0], L = encodeURIComponent(liga.id), itens = {}; let divino = 0, primaria = '', taxas = {};
   for (const t of ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium', 'Forgemarks']) {
     const d = await pega(`exchange/current/overview?league=${L}&type=${t}`); await pausa(700); if (!d || !d.lines) { console.log(t, 'vazio'); continue; }

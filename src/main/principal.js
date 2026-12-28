@@ -29,7 +29,7 @@ async function olhar(origem) {
     trata(r, cont, origem);
   } catch (e) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não consegui ler agora', texto: e.message }); } finally { lendo = false; }
 }
-const ctx = () => contexto({ jogo: atual.jogo, build: atual.build, eu: eu(), precos: atual.jogo.info.id === 'poe2' ? precos : null, limite: D().limite });
+const ctx = () => contexto({ jogo: atual.jogo, build: atual.build, eu: eu(), precos: atual.jogo.info.id === 'poe2' ? precos : null, limite: D().limite || precos.minimo() }); // limite 0 = a partir de 1 Orbe Real
 
 function trata(r, cont, origem) {
   const m = eu(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel;
@@ -192,7 +192,7 @@ app.whenReady().then(async () => {
   olho = new Olho(...exeOlho()); olho.on('pronto', () => { status.olho = 'pronto'; manda(); vigia(); }); olho.on('falha', m => { status.olho = 'falha: ' + m; manda(); }); olho.on('controle', controle);
   escolhe(); janelas(); olho.liga(); olho.escuta(true); teclas(); registro.on('nivel', subiu); registro.on('area', e => { auto.cidade = /town|hideout|refuge|encampment/i.test(e.codigo); if (auto.cidade && !e.passado) setTimeout(() => { if (Date.now() > auto.ate) avisaTroca(); }, TESTE ? 50 : 6000); }); registro.on('lugar', e => { eu().lugar = e.nome; manda(); });
   try { bandeja = new Tray(nativeImage.createFromPath(path.join(RAIZ, 'recursos', 'onion-logo.png')).resize({ width: 32, height: 32 })); bandeja.setToolTip('Onion'); bandejaMenu(); bandeja.on('click', () => alterna()); } catch {}
-  painel.once('ready-to-show', () => { if (!process.argv.includes('--quieto')) { painel.show(); manda(); } atalho(process.argv); }); setInterval(vigia, 5000); const novidades = () => { precos.atualiza().then(manda); builds.atualiza('poe2', (u, o) => net.fetch(u, o)).then(n => { if (n) { escolhe(); manda(); } }); procuraVersao(); }; setTimeout(novidades, 3000); setInterval(novidades, 60 * 60e3);
+  painel.once('ready-to-show', () => { if (!process.argv.includes('--quieto')) { painel.show(); manda(); } atalho(process.argv); }); setInterval(vigia, 5000); const novidades = () => { precos.atualiza().then(manda); builds.atualiza('poe2', (u, o) => net.fetch(u, o)).then(n => { if (n) { escolhe(); manda(); } }); procuraVersao(); }; setTimeout(novidades, 3000); setInterval(novidades, 60 * 60e3); setInterval(() => precos.atualiza().then(manda), 20 * 60e3);
   if (TESTE) require(path.join(RAIZ, 'testes', 'roteiro.js'))({ app, painel, aviso, ACOES, olhar, estado: () => ({ sessao, status, D: D(), eu: eu(), atual, visao: visao() }), olho, registro });
 });
 app.on('second-instance', (_, args) => { if (!atalho(args)) alterna('inicio'); }); app.on('window-all-closed', () => {}); app.on('before-quit', () => { app.isQuitting = true; }); app.on('will-quit', () => { globalShortcut.unregisterAll(); if (olho) olho.desliga(); if (registro) registro.fecha(); if (E) E.jaSalva(); });

@@ -44,7 +44,7 @@ function avaliar(it, c) {
   const P = x => ({ ...x, preco });
   if (it.mercado) return compra(it, c, P);
   if (it.tipo === 'missao') return v('guarda', 'Item de missão.');
-  if (it.tipo === 'moeda') { if (!it.seguro) return v('naosei', 'Não reconheci este item.'); return v('guarda', c.uso[it.en] || (caro ? 'Vale mais do que o seu limite.' : 'Serve para melhorar itens ou trocar.'), P({})); }
+  if (it.tipo === 'moeda') { if (!it.seguro) return v('naosei', 'Não reconheci este item.'); return v('guarda', c.uso[it.en] || (caro ? 'Dá para trocar por outros orbes.' : 'Serve para melhorar itens ou trocar.'), P({})); }
   if (it.tipo === 'gemaBruta') return bruta(it, c, P);
   if (it.tipo === 'gema') return gema(it, c, P);
   return equipamento(it, c, P, caro);

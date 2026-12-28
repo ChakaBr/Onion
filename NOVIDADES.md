@@ -1,3 +1,11 @@
+**Preços certos: o valor aparece na moeda em que se anuncia.**
+
+- Item barato não mostra mais "menos de 1 Orbe Exaltado". Agora diz, por exemplo, **1 Orbe Real**, 2 Orbes do Caos ou 1 Orbe Divino.
+- **ANUNCIA** a partir de 1 Orbe Real. Antes só avisava a partir de 5 Exaltados. Dá para mudar em Ajustes.
+- A tabela de preços se atualiza de hora em hora.
+
+Da versão 1.2.0:
+
 **O Onion agora compara, diz o que buscar e olha as gemas que já estão em cada habilidade.**
 
 Itens

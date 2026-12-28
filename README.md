@@ -20,7 +20,7 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 - **Filtro de itens:** cria e aplica o filtro da build. Por padrão nada some do chão.
 - **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building.
 - **Planejador do jogo:** envia a build para o planejador que já vem no Path of Exile 2.
-- **Preços:** valor de orbes, gemas brutas e únicos, atualizado a cada 2 horas.
+- **Preços:** valor de orbes, gemas brutas e únicos, na moeda em que se anuncia, atualizado de hora em hora.
 
 ![Três anéis abertos: o melhor para a build e o motivo de cada um](recursos/exemplo-comparacao.jpg)
 
