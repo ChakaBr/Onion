@@ -257,7 +257,7 @@ function lerTela(r, prontos) {
   // o item em foco é o que não está equipado; os equipados servem de comparação
   const itens = achados.filter(a => a.quadro.linhas.length > 1).sort((a, b) => b.seguro - a.seguro || b.quadro.linhas.length - a.quadro.linhas.length);
   saida.foco = itens.find(i => !i.equipado) || itens[0] || null; saida.equipados = itens.filter(i => i.equipado);
-  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.buracos = geo.length === 1 ? P.buracos(P.fileiras(r.linhas, geo[0]).ls, geo[0]).length : 0; saida.itens = eqs.sort((a, b) => a.quadro.x - b.quadro.x || a.quadro.y - b.quadro.y);
+  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.buracos = geo.length === 1 ? P.buracos(P.fileiras(r.linhas, geo[0]).ls, geo[0]).length : 0; saida.itens = eqs.sort((a, b) => (Math.abs(a.quadro.x - b.quadro.x) > W * .04 ? a.quadro.x - b.quadro.x : a.quadro.y - b.quadro.y));
   saida.inspecao = ls.some(l => l.y > H * .9 && /expandir/.test(chave(l.t)) && /fechar|navegar/.test(chave(l.t))) || ls.some(l => l.y > H * .85 && semelhanca(chave(l.t), 'modo de inspecao') > .75);
   return saida;
 }
