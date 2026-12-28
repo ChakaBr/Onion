@@ -46,7 +46,8 @@ function comparar(itens, J) {
     return fim();
   }
   // o novo perde: o melhor é um dos que já estão em uso
-  us.forEach((p, i) => diz(p, i ? R('guarda', 'FICA', 'Também ganha do novo. ' + porque(p, a, 2)) : R('usa', 'MELHOR', 'Continue com ele. ' + porque(p, a), { melhor: true }))); const igual = pc(a, pior) > -3 && a.n.total > 0;
+  const claro = us.length < 2 || ganha(us[0], us[1]) > 0; // só coroa um quando dá para ter certeza
+  us.forEach((p, i) => diz(p, i || !claro ? R('guarda', 'FICA', (us.length > 1 ? 'Também ganha do novo. ' : 'Ganha do novo. ') + porque(p, a, 2)) : R('usa', 'MELHOR', 'Continue com ele. ' + porque(p, a), { melhor: true }))); const igual = pc(a, pior) > -3 && a.n.total > 0;
   diz(a, { dif: pc(a, pior), ...J.perdeu(a.it, igual ? 'Quase igual ao seu. Não vale a troca.' : (us.length > 1 ? `Perde para os ${us.length} que você usa. ` : 'Perde para o seu. ') + falta(a, pior), false, pior.it) }); return fim();
 
   function falta(p, m) { if (J.unidade) return cap(conta(p, m)) + '.'; const t = troca(m.n, p.n); return t.mais.length ? `Tem ${lista(t.mais.slice(0, 2))} a menos.` : 'Não traz nada a mais para a build.'; }

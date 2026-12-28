@@ -172,12 +172,14 @@ function peso(l) { // de duas leituras da mesma linha, qual presta mais
   const b = l.t.length < 60 && !/[:;]/.test(l.t) ? Math.max(...[idx.base.acha(l.t, .72), idx.unico.acha(l.t, .72)].map(x => (x ? x.nota : 0))) : 0; return b ? 1 + b : P.ehPe(l.t) || P.ehNivel(l.t) || P.ehRequer(l.t) ? 1.5 : Math.min(.9, l.t.length / 100);
 }
 function funde(a, b, h) { const out = b.map(l => ({ l, p: peso(l) })); for (const l of a) { const q = out.find(o => Math.abs(o.l.y + o.l.h / 2 - l.y - l.h / 2) < h * .6), p = peso(l); if (!q) out.push({ l, p }); else if (p > q.p + .01) { q.l = l; q.p = p; } } return out.map(o => o.l).sort((x, y) => x.y - y.y); }
-const quadro = (ls, p, borda = []) => { const x0 = Math.min(p.cx - p.hw, borda[0] != null && borda[0] > p.x0 - p.h * 2 ? borda[0] : 1e9), x1 = Math.max(p.cx + p.hw, borda[1] != null && borda[1] < p.x1 + p.h * 2 ? borda[1] : 0); return { linhas: ls, x: x0, y: p.topo, w: x1 - x0, h: p.fim - p.topo }; };
+const quadro = (ls, p, borda = []) => { // a moldura do quadro é simétrica: uma beirada conhecida dá a outra
+  const e = borda[0] != null && borda[0] > p.x0 - p.h * 2 ? p.cf - borda[0] : 0, d = borda[1] != null && borda[1] < p.x1 + p.h * 4 ? borda[1] - p.cf : 0, m = Math.max(p.hw, e || d); return { linhas: ls, x: p.cf - m, y: p.topo, w: m * 2, h: p.fim - p.topo };
+};
 // a linha perdeu o começo, o fim ou o número: ainda dá para saber qual é o atributo
 const PT = ATRIB.map(a => parecido(a[0].replace(/^[^\p{L}#\d+-]+/u, '').replace(/#/g, '')).replace(/%/g, ''));
-const PISTA = [[/encontrad|raridad/, '#% increased Rarity of Items found'], [/vidama/, '# to maximum Life'], [/manama/, '# to maximum Mana'], [/movimen/, '#% increased Movement Speed'], [/danodefog/, '#% to Fire Resistance'], [/danodefri/, '#% to Cold Resistance'], [/danodecao/, '#% to Chaos Resistance'], [/adanoel/, '#% to Lightning Resistance'], [/ementais$/, '#% to all Elemental Resistances']]; // última pista: um pedaço que só existe nesse atributo
+const PISTA = [[/^a?for[cg]a$/, '# to Strength', 1], [/^a?destre[zs]a$/, '# to Dexterity', 1], [/^a?inte[il]igen[cg]ia$/, '# to Intelligence', 1], [/encontrad|raridad/, '#% increased Rarity of Items found'], [/vidama/, '# to maximum Life'], [/manama/, '# to maximum Mana'], [/movimen/, '#% increased Movement Speed'], [/danodefog/, '#% to Fire Resistance'], [/danodefri/, '#% to Cold Resistance'], [/danodecao/, '#% to Chaos Resistance'], [/adanoel/, '#% to Lightning Resistance'], [/ementais$/, '#% to all Elemental Resistances']]; // última pista: um pedaço que só existe nesse atributo
 function qualAtributo(t) {
-  const m = modelo(t).m.replace(/#/g, ''), k = parecido(m).replace(/[%+-]/g, ''); if (k.length < 8) return null; const f = idx.atrib.acha(m, .8); if (f) return f.item;
+  const m = modelo(t).m.replace(/#/g, ''), k = parecido(m).replace(/[%+-]/g, ''); const curto = PISTA.find(([re, , c]) => c && re.test(k)); if (curto && k.length < 16) return ATRIB.find(a => a[1] === curto[1]); if (k.length < 8) return null; const f = idx.atrib.acha(m, .8); if (f) return f.item;
   let c = null; if (k.length > 11) for (let i = 0; i < PT.length; i++) { const q = PT[i]; if (q.length <= k.length || q.length > k.length * 2.2) continue; const n = Math.max(semelhanca(q.slice(-k.length), k), semelhanca(q.slice(0, k.length), k)) - (q.length - k.length) / 400; if (n > .86 && (!c || n > c.n)) c = { n, a: ATRIB[i] }; }
   if (c) return c.a; const g = idx.atrib.acha(m, .7); if (g) return g.item; const f2 = PISTA.find(([re]) => re.test(k)); return f2 ? ATRIB.find(a => a[1] === f2[1]) : null;
 }

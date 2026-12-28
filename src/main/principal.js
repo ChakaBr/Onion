@@ -45,8 +45,8 @@ function trata(r, cont, origem) {
 }
 // vários quadros abertos: cada um recebe a sua resposta, e o melhor para a build ganha destaque
 function compara(r) {
-  auto.tela = r.inspecao ? 'inspecao' : 'comparar'; const c = atual.jogo.comparar(r.itens, ctx()), curto = ({ it, v }) => ({ nome: titulo(it), base: it.base || '', equipado: !!it.equipado, v }), grupo = c.map(curto), m = c.find(x => x.v.melhor), foco = c.find(x => !x.it.equipado && x.it.seguro) || m || c[0];
-  anota(foco.it, foco.v, r.ms, grupo); const sai = c.find(x => x.v.sai), em = c.filter(x => x.it.equipado), fala = !em.length ? (m ? 'Melhor: ' + titulo(m.it) : '') : sai ? (em.length > 1 ? 'Troca. Sai ' + titulo(sai.it) : 'Troca. O novo é melhor') : m && m.it.equipado && !foco.it.equipado && foco.v.veredito !== 'naosei' ? 'Fica com o seu' : foco.v.palavra.toLowerCase();
+  auto.tela = r.inspecao ? 'inspecao' : 'comparar'; const c = atual.jogo.comparar(r.itens, ctx()), proprio = it => (/raro|unico/.test(it.raridade || '') && it.nome ? it.nome : titulo(it)), curto = ({ it, v }) => ({ nome: proprio(it), base: it.base || '', equipado: !!it.equipado, v }), grupo = c.map(curto), m = c.find(x => x.v.melhor), foco = (c.some(x => x.it.equipado) ? c.find(x => !x.it.equipado && x.it.seguro) : m) || m || c[0];
+  anota(foco.it, foco.v, r.ms, grupo); const sai = c.find(x => x.v.sai), em = c.filter(x => x.it.equipado), fala = !em.length ? (m ? 'Melhor: ' + proprio(m.it) : '') : sai ? (em.length > 1 ? 'Troca. Sai ' + proprio(sai.it) : 'Troca. O novo é melhor') : m && m.it.equipado && !foco.it.equipado && foco.v.veredito !== 'naosei' ? 'Fica com o seu' : foco.v.palavra.toLowerCase();
   mostra({ tipo: 'comparar', fala, marcas: c.map(x => ({ ...curto(x), quadro: { x: x.it.quadro.x, y: x.it.quadro.y, w: x.it.quadro.w, h: x.it.quadro.h } })) });
 }
 function anota(f, v, ms, grupo) {
@@ -56,7 +56,8 @@ function anota(f, v, ms, grupo) {
 const titulo = f => (f.tipo === 'gema' ? f.nome : f.tipo === 'gemaBruta' ? `${f.nome}, nível ${f.nivel}` : f.tipo === 'moeda' ? f.nome + (f.quantidade > 1 ? ` (${f.quantidade})` : '') : f.raridade === 'unico' || !f.base ? f.nome : f.base), escreveAtributo = a => { let i = 0; return a.pt.replace(/#/g, () => { const v = a.valores[i++]; return v == null ? '?' : v.toLocaleString('pt-BR'); }); };
 const limpaItem = f => { const { quadro, painel, ...x } = f; return x; };
 function guardaEquipado(f, juntos) {
-  if (!f.lugar || !(f.atributos || []).length && !f.dpsFisico) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
+  if (!f.lugar || f.semIdentificar || (!(f.atributos || []).length && !f.dpsFisico && !f.recupera && !(f.armadura || f.evasao || f.escudo))) return; const m = eu(), l = m.equipado[f.lugar] || (m.equipado[f.lugar] = []), k = x => x.base + '|' + (x.atributos || []).map(a => a.en + a.valores.join()).sort().join(), max = atual.jogo.info.id === 'poe2' ? { arma: 6, anel: 3, patua: 3, frasco: 2, joia: 8 }[f.lugar] || 1 : 1, n = { ...limpaItem(f), visto: Date.now() };
+  if (f.recupera) for (let j = l.length - 1; j >= 0; j--) if (l[j].recupera && l[j].recupera.de === f.recupera.de) l.splice(j, 1);
   if (f.lugar === 'anel' && juntos && juntos.length > 1 && juntos[0] === f) l.length = 0; // os dois anéis em uso estão na tela: o resto é antigo
   const i = l.findIndex(x => k(x) === k(n) || (Math.abs((x.dpsFisico || 0) - (n.dpsFisico || 0)) < .5 && n.dpsFisico && x.base === n.base)); if (i >= 0) l.splice(i, 1); l.unshift(n); l.length = Math.min(l.length, max); E.salva();
 }

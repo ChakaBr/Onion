@@ -11,6 +11,7 @@ const USO = {
 // com qualquer menu aberto, o jogo escreve no rodapé o que cada botão faz. Durante a luta não escreve nada.
 const LEGENDA = /pegar|equipar|selecionar|fechar|voltar|navegar|expandir|menu ?de ?cria|verifica.{1,4} ?de ?pre|gerenciar|encaixes|bate.?papo|limpar ?busca|editar ?(pesquisa|filtro)|aplicar ?mudan|recentralizar|largar|desempilhar|mover (em lote|r.pido)|sele.{1,4} ?de ?gemas|inspecionar|desvincular|atribui/;
 const temMenu = brutas => LEGENDA.test(chave(brutas.map(l => l.map(w => w[0]).join(' ')).join(' ')));
+const temInspecao = brutas => /expandir/.test(chave(brutas.map(l => l.map(w => w[0]).join(' ')).join(' '))); // legenda do Modo de Inspeção
 module.exports = {
   info: {
     id: 'poe2', nome: 'Path of Exile 2', processo: 'PathOfExileSteam|PathOfExile|PathOfExile_x64|PathOfExile_x64Steam', titulo: 'Path of Exile 2',
@@ -18,5 +19,5 @@ module.exports = {
     aviso: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.", telas: ['itens', 'habilidades', 'passivas', 'filtro'], moeda: 'Orbe Exaltado',
     registro: ['steamapps/common/Path of Exile 2/logs/Client.txt', 'Grinding Gear Games/Path of Exile 2/logs/Client.txt'],
   },
-  lerTela, refina, temMenu, avaliar, comparar, faltam, nota, uso: USO, base: en => (porEn.get(en) || [])[0], porEn, linhas,
+  lerTela, refina, temMenu, temInspecao, avaliar, comparar, faltam, nota, uso: USO, base: en => (porEn.get(en) || [])[0], porEn, linhas,
 };

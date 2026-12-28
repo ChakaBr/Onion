@@ -26,7 +26,7 @@ const junta = ws => { const x = Math.min(...ws.map(w => w.x)), y = Math.min(...w
 // o centro do quadro é onde a maioria das linhas em volta da âncora se alinha
 function eixo(a, ls) {
   const perto = ls.filter(l => l.y > a.y - a.h * 4.5 && l.y < a.y + a.h * 11 && Math.min(l.x + l.w, a.x + a.w) - Math.max(l.x, a.x) > 0 && l.w > a.h * 3); let m = { c: meio(a), n: 0 };
-  for (const l of perto) { const c = meio(l), v = perto.filter(o => Math.abs(meio(o) - c) < a.h * .75), n = v.length - Math.abs(c - meio(a)) / (a.h * 40); if (n > m.n) m = { c: v.reduce((s, o) => s + meio(o), 0) / v.length, n }; }
+  for (const l of perto) { const c = meio(l), v = perto.filter(o => Math.abs(meio(o) - c) < a.h * .75), n = v.length - Math.abs(c - meio(a)) / (a.h * 40); if (n > m.n) m = { c: v.map(meio).sort((x, y) => x - y)[v.length >> 1], n }; }
   return m.c;
 }
 function geometria(ls) {
@@ -36,6 +36,8 @@ function geometria(ls) {
   // duas âncoras no mesmo lugar são o mesmo quadro lido em pedaços
   const u = ps.filter((p, i) => !ps.slice(0, i).some(q => Math.abs(q.cx - p.cx) < p.h * 2 && Math.abs(q.y - p.y) < p.h * 3));
   for (const p of u) { p.topo = sobe(p, ls); } for (const p of u) { const prox = u.filter(q => q !== p && q.y > p.y && Math.abs(q.cx - p.cx) < p.h * 16).map(q => q.topo); p.fim = desce(p, ls, Math.min(...prox, 1e9)); }
+  // os atributos ficam um pouco fora do centro por causa dos rótulos; o cabeçalho (até "Requer") fica no centro da moldura
+  for (const p of u) { const den = ls.filter(l => l.y >= p.topo - 2 && l.y < p.fim && Math.abs(meio(l) - p.cx) < p.h * 1.6), rq = den.find(l => ehRequer(l.t)), c = den.filter(l => l.y <= (rq ? rq.y + 2 : p.y + p.h)).map(meio).sort((a, b) => a - b); p.cf = c.length ? c[c.length >> 1] : p.cx; }
   for (const p of u) { let hw = p.h * 5; const den = ls.filter(l => l.y >= p.topo - 2 && l.y < p.fim); for (const l of den) if (Math.abs(meio(l) - p.cx) < p.h * 1.3) hw = Math.max(hw, l.w / 2); p.hw = hw; }
   for (const p of u) { // até onde vai a casa de cada um: metade do caminho até o vizinho do lado
     p.x0 = p.cx - p.hw - p.h * 8; p.x1 = p.cx + p.hw + p.h * 8;
@@ -45,7 +47,7 @@ function geometria(ls) {
   const rot = ls.flatMap(l => l.ws).filter(w => { const c = rotu(w.t); return c.length > 4 && LADO.some(k => semelhanca(c, k) > .7); });
   for (const p of u) {
     const m = rot.filter(w => w.y > p.topo && w.y < p.fim && w.x + w.w < p.cx - p.h * 3 && w.x > p.cx - p.hw - p.h * 14 && !u.some(q => q !== p && w.x < q.cx && w.x > q.cx - q.hw && w.y > q.topo && w.y < q.fim)), perto = m.filter(w => !u.some(q => q !== p && q.cx < p.cx && q.cx > w.x && w.y > q.topo && w.y < q.fim)); if (!perto.length) continue;
-    const e = Math.min(...perto.map(w => w.x)), d = Math.max(...perto.map(w => w.x + w.w)); p.x0 = e - p.h * .6; p.t0 = Math.min(d + p.h * .3, p.cx - p.hw); for (const q of u) if (q !== p && q.cx < p.cx - p.h * 4 && q.topo < p.fim && q.fim > p.topo) q.x1 = Math.max(q.cx + q.hw, Math.min(q.x1, e - p.h * .5));
+    const e = Math.min(...perto.map(w => w.x)), d = Math.max(...perto.map(w => w.x + w.w)); p.x0 = e - p.h * .6; p.t0 = Math.min(d + p.h * .3, p.cx - p.hw); for (const q of u) if (q !== p && q.cx < p.cx - p.h * 4 && q.topo < p.fim && q.fim > p.topo) q.x1 = Math.max(q.cx + q.hw, e - p.h * .5);
   }
   return u;
 }
