@@ -6,14 +6,14 @@ const ehNivel = t => { const p = letras(t); return p.length >= 9 && semelhanca(p
 const ehRequer = t => /[:;]/.test(t) && semelhanca(letras(t).slice(0, 6), 'requer') > .8;
 const PE = /^(\W*\S{0,3}\s)?(equ[il]pad[oa0]\b|equ[il]pa\S{0,2}$|.*(resgatar|desequ[il]par|vender [il]t|rec[il]clar|[il]dent[il]f[il]car \d|comprar [il]t|pegar|largar|adicionar ao))/;
 const ehPe = t => { const c = chave(t); return c.length < 60 && (PE.test(c) || /^(\S{1,3} )?equ[il]par\b/.test(c) || semelhanca(c, 'equipado') > .8); };
-const LADO = ['prefixo', 'sufixo', 'implicito', 'unico', 'encantamento', 'criado', 'fraturado'], TIER = /^(t[\dilo]{1,2}|[ui1l]|cow|tio)$/;
-const ehLado = t => { const c = letras(t); return c.length >= 3 && LADO.some(l => semelhanca(c, l) > .7 || (c.length < l.length && c.length >= 3 && l.endsWith(c))); };
+const LADO = ['prefixo', 'sufixo', 'implicito', 'unico', 'encantamento', 'criado', 'fraturado'], TIER = /^(t[\dilo]{1,2}|[ui1l]|cow?|tio)$/;
+const ehLado = t => { const c = letras(t); return c.length >= 3 && LADO.some(l => semelhanca(c, l) > .7 || (c.length < l.length && l.endsWith(c))); };
 
 // tira "Prefixo", "Sufixo" e "T6" das beiradas: são rótulos do modo de informações avançadas
 function semRotulos(l, cx, h) {
   let ws = l.ws.slice(), a = null, b = null; const vao = (p, q) => q.x - p.x - p.w;
-  if (ws.length && meio(ws[0]) < cx && ehLado(ws[0].t) && (ws.length === 1 || vao(ws[0], ws[1]) > h * .9)) a = ws.shift();
-  if (ws.length && meio(ws.at(-1)) > cx && TIER.test(chave(ws.at(-1).t)) && (ws.length === 1 || vao(ws.at(-2), ws.at(-1)) > h * 1.1)) b = ws.pop();
+  while (ws.length && meio(ws[0]) < cx - h * 3 && ehLado(ws[0].t) && (ws.length === 1 || vao(ws[0], ws[1]) > h * .9 || ehLado(ws[1].t))) { const w = ws.shift(); a = a || w; }
+  if (ws.length && meio(ws.at(-1)) > cx + h * 3 && TIER.test(chave(ws.at(-1).t)) && (ws.length === 1 || vao(ws.at(-2), ws.at(-1)) > h * 1.1)) b = ws.pop();
   return { ws, a, b };
 }
 const junta = ws => { const x = Math.min(...ws.map(w => w.x)), y = Math.min(...ws.map(w => w.y)), g = ws.reduce((a, w) => (w.w > a.w ? w : a), ws[0]); return { t: ws.map(w => w.t).join(' '), x, y, w: Math.max(...ws.map(w => w.x + w.w)) - x, h: Math.max(...ws.map(w => w.y + w.h)) - y, c: g.c, f: Math.min(...ws.map(w => w.f)), ws }; };
@@ -39,7 +39,7 @@ function geometria(ls) {
   return u;
 }
 const noEixo = (l, p, f = 1) => l.x < p.cx + p.h * f && l.x + l.w > p.cx - p.h * f;
-function sobe(p, ls) { let y = p.y, n = p.a.tipo === 'nivel' ? 3 : 10; for (const l of ls.filter(l => l.y + l.h / 2 < p.y && noEixo(l, p)).sort((a, b) => b.y - a.y)) { if (y - l.y - l.h > p.h * 2.1 || ehPe(l.t) || !n--) break; y = Math.min(y, l.y); } return y; }
+function sobe(p, ls) { const nv = p.a.tipo === 'nivel'; let y = p.y, n = nv ? 3 : 11; for (const l of ls.filter(l => l.y + l.h / 2 < p.y && noEixo(l, p, nv ? 1 : 7)).sort((a, b) => b.y - a.y)) { if (y - l.y - l.h > p.h * 2.1 || ehPe(l.t) || !n--) break; y = Math.min(y, l.y); } return y; }
 function desce(p, ls, limite) { let y = p.y + p.h, pe = false; for (const l of ls.filter(l => l.y > p.y + p.h * .5 && l.y + l.h * .6 < limite && noEixo(l, p, 9)).sort((a, b) => a.y - b.y)) { if (l.y - y > p.h * 5) break; y = Math.max(y, l.y + l.h); if (ehPe(l.t) && noEixo(l, p, 2)) { pe = true; break; } } p.pe = pe; return y; }
 
 // junta as palavras da casa em linhas inteiras, sem partir quando falta um pedaço no meio

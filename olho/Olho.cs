@@ -56,6 +56,7 @@ namespace Onion {
       switch (cmd) {
         case "ler": return Ler(p);
         case "reler": return Reler(p);
+        case "pedaco": return Pedaco(p);
         case "janela": return Janela(T(p, "processo"), T(p, "titulo"));
         case "controle": Controle.Liga(T(p, "ligado") == "True" || T(p, "ligado") == "true"); return new Dictionary<string, object> { { "ok", true } };
         case "chat": return new Dictionary<string, object> { { "ok", Teclado.Chat(T(p, "processo"), T(p, "titulo"), T(p, "texto")) } };
@@ -132,9 +133,17 @@ namespace Onion {
       if (w < 20 || h < 10) throw new Exception("pedaço pequeno demais");
       var c = new byte[w * h * 4]; for (int j = 0; j < h; j++) Buffer.BlockCopy(ultima, ((y + j) * uW + x) * 4, c, j * w * 4, w * 4);
       double esc = N(p, "escala", 2); esc = Math.Min(esc, Math.Min(9000.0 / w, 9000.0 / h));
-      return new Dictionary<string, object> { { "linhas", Linhas(Reconhece(c, w, h, esc, (int)N(p, "tinta", 0)), c, w, h, esc, x, y) }, { "ms", rel.ElapsedMilliseconds } };
+      return new Dictionary<string, object> { { "linhas", Linhas(Reconhece(c, w, h, esc), c, w, h, esc, x, y) }, { "ms", rel.ElapsedMilliseconds } };
     }
 
+    // uma tirinha da mesma foto, em cinza (canal mais forte): o Onion compara com os moldes dos algarismos
+    static Dictionary<string, object> Pedaco(Dictionary<string, object> p) {
+      if (ultima == null) throw new Exception("nenhuma foto guardada");
+      int x = Math.Max(0, (int)N(p, "x", 0)), y = Math.Max(0, (int)N(p, "y", 0)), w = Math.Min(uW - x, (int)N(p, "w", 0)), h = Math.Min(uH - y, (int)N(p, "h", 0));
+      if (w < 4 || h < 4 || w * h > 400000) throw new Exception("pedaço fora do tamanho");
+      var c = new byte[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int k = ((y + j) * uW + x + i) * 4; c[j * w + i] = Math.Max(ultima[k], Math.Max(ultima[k + 1], ultima[k + 2])); }
+      return new Dictionary<string, object> { { "cinza", Convert.ToBase64String(c) }, { "w", w }, { "h", h }, { "ms", 0 } };
+    }
 
     static Dictionary<string, object> Ler(Dictionary<string, object> p) {
       var rel = Stopwatch.StartNew();
@@ -202,17 +211,11 @@ namespace Onion {
       motor = m;
     }
 
-    static OcrResult Reconhece(byte[] px, int W, int H, double esc, int tinta = 0) {
+    static OcrResult Reconhece(byte[] px, int W, int H, double esc) {
       int w2 = (int)(W * esc), h2 = (int)(H * esc); byte[] o;
       // cinza pelo canal mais forte: texto azul, vermelho e dourado fica tão claro quanto o branco
       var cz = new byte[W * H * 4];
       for (int i = 0; i < px.Length; i += 4) { byte m = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])); cz[i] = cz[i + 1] = cz[i + 2] = m; cz[i + 3] = 255; }
-      if (tinta > 0) { // estica o contraste entre o fundo e a letra; 1 = letra preta em papel branco
-        var hist = new int[256]; int n = W * H, acc = 0, lo = 0, hi = 255; for (int i = 0; i < cz.Length; i += 4) hist[cz[i]]++;
-        for (int v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * .55) { lo = v; break; } } acc = 0; for (int v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * .012) { hi = v; break; } }
-        lo += 14; if (hi < lo + 30) hi = lo + 30; var t = new byte[256]; for (int v = 0; v < 256; v++) { int z = Math.Max(0, Math.Min(255, (v - lo) * 255 / (hi - lo))); t[v] = (byte)(tinta == 1 ? 255 - z : z); }
-        for (int i = 0; i < cz.Length; i += 4) cz[i] = cz[i + 1] = cz[i + 2] = t[cz[i]];
-      }
       if (w2 == W) o = cz;
       else {
         using (var a = new Bitmap(W, H, PixelFormat.Format32bppRgb)) using (var b = new Bitmap(w2, h2, PixelFormat.Format32bppRgb)) {

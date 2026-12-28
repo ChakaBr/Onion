@@ -7,7 +7,7 @@ permissions:
 jobs:
   colher:
     runs-on: windows-latest
-    strategy: { fail-fast: false, matrix: { idioma: [en-US] } }
+    strategy: { fail-fast: false, matrix: { idioma: [en-US, pt-BR] } }
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +16,7 @@ jobs:
         continue-on-error: true
         run: Add-WindowsCapability -Online -Name "Language.OCR~~~pt-BR~0.0.1.0"
       - run: dotnet build olho/olho.csproj -c Release -o olho/bin/saida
-      - run: node testes/lab.js olho/bin/saida/onion-olho.exe ${{ matrix.idioma }}
+      - run: node testes/colher.js olho/bin/saida/onion-olho.exe ${{ matrix.idioma }} c-
       - shell: bash
         run: |
           mkdir -p /tmp/o && cp testes/leituras/${{ matrix.idioma }}/c-* /tmp/o/ && cd /tmp/o && git init -q -b "ci-${{ matrix.idioma }}" && git config user.name onion-robo && git config user.email onion-robo@users.noreply.github.com && git add -A && git commit -qm l && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${{ matrix.idioma }}"
