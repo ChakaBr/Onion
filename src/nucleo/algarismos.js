@@ -22,9 +22,11 @@ function sequencia(t, M, so) { // so: obriga um texto (usado para ensinar)
 let moldes = null; const pega = () => moldes || (moldes = abre(require('./algarismos.json')));
 const abre = j => Object.fromEntries(Object.entries(j).map(([c, m]) => [c, molde(c, m.w, Float32Array.from(m.v, x => x.charCodeAt(0) / 25 - 65 / 25))]));
 const molde = (c, w, v) => ({ c, w, v, p: v.reduce((s, x) => s + x * x, 0) * .16 + .5 }); // custo de usar cada molde: evita ver número em sujeira
+const ORDEM = [0, .07, -.07, .14, -.14].flatMap(d => [[d, 1], [d, .95], [d, 1.05]]);
 // devolve as leituras possíveis, da que melhor explica a tinta para a pior
 function le(im, y0, h, M = pega()) {
-  const out = []; for (const d of [-.14, -.07, 0, .07, .14]) for (const f of [1, .95, 1.05]) {
+  const out = []; for (const [d, f] of ORDEM) {
+    if (out.length > 2 && out.filter(o => o.nota > .9 && confere(o.texto) && o.texto === out[0].texto).length > 2) break; // três ajustes deram o mesmo número, que cabe na faixa
     const t = tira(im, y0 + d * h, h * f), s = sequencia(t, M); if (!s || !s.letras.length) continue; let txt = '', ant = null; for (const l of s.letras) { if (ant && l.x - ant.x - M[ant.c].w > ALT * .26) txt += ' '; txt += l.c; ant = l; }
     const a = s.letras[0].x, b = ant.x + M[ant.c].w; let tinta = 0, toda = 1; for (let i = 0; i < t.o.length; i++) { const q = t.o[i] ** 2; toda += q; if (i >= a * ALT && i < b * ALT) tinta += q; } out.push({ texto: txt, soma: s.nota / toda, nota: tinta ? (s.nota + s.letras.reduce((q, l) => q + M[l.c].p, 0)) / tinta : 0, x: a * t.c, w: (b - a) * t.c, t, letras: s.letras, M });
   }

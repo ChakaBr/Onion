@@ -8,7 +8,7 @@ const PE = /^(\W*\S{0,3}\s)?(equ[il]pad[oa0]\b|equ[il]pa\S{0,2}$|.*(resgatar|des
 const ehPe = t => { const c = chave(t); return c.length < 60 && (PE.test(c) || /^(\S{1,3} )?equ[il]par\b/.test(c) || semelhanca(c, 'equipado') > .8); };
 const LADO = ['prefixo', 'sufixo', 'implicito', 'unico', 'encantamento', 'criado', 'fraturado'], TIER = /^(t[\dilo]{1,2}|[ui1l]|cow?|tio)$/;
 const rotu = t => chave(t).replace(/0/g, 'o').replace(/1/g, 'i').replace(/[^a-z]+/g, '');
-const quaseLado = t => { const c = rotu(t); return !c.length || (c.length < 9 && LADO.some(l => semelhanca(c, l.slice(-Math.max(3, c.length))) > .49 || semelhanca(c, l.slice(0, Math.max(3, c.length))) > .49)); }; // rótulo cortado pela metade
+const quaseLado = t => { const c = rotu(t); return !c.length || (c.length < 13 && LADO.some(l => semelhanca(c, l.slice(-Math.max(3, c.length))) > .49 || semelhanca(c, l.slice(0, Math.max(3, c.length))) > .49)); }; // rótulo cortado pela metade
 const ehLado = t => { const c = rotu(t); return c.length >= 3 && LADO.some(l => semelhanca(c, l) > .7 || (c.length < l.length && l.endsWith(c))); };
 
 // tira "Prefixo", "Sufixo" e "T6" das beiradas: são rótulos do modo de informações avançadas

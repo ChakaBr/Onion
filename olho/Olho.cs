@@ -57,6 +57,7 @@ namespace Onion {
         case "ler": return Ler(p);
         case "reler": return Reler(p);
         case "pedaco": return Pedaco(p);
+        case "grades": return Grades(p);
         case "janela": return Janela(T(p, "processo"), T(p, "titulo"));
         case "controle": Controle.Liga(T(p, "ligado") == "True" || T(p, "ligado") == "true"); return new Dictionary<string, object> { { "ok", true } };
         case "chat": return new Dictionary<string, object> { { "ok", Teclado.Chat(T(p, "processo"), T(p, "titulo"), T(p, "texto")) } };
@@ -143,6 +144,19 @@ namespace Onion {
       if (w < 4 || h < 4 || w * h > 400000) throw new Exception("pedaço fora do tamanho");
       var c = new byte[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int k = ((y + j) * uW + x + i) * 4; c[j * w + i] = Math.Max(ultima[k], Math.Max(ultima[k + 1], ultima[k + 2])); }
       return new Dictionary<string, object> { { "cinza", Convert.ToBase64String(c) }, { "w", w }, { "h", h }, { "ms", 0 } };
+    }
+
+    // quadradinhos da mesma foto, em cor e já reduzidos: os encaixes de gema da tela de Habilidades
+    static Dictionary<string, object> Grades(Dictionary<string, object> p) {
+      if (ultima == null) throw new Exception("nenhuma foto guardada"); int n = Math.Max(4, Math.Min(40, (int)N(p, "n", 28))); double lado = N(p, "lado", 56), cel = lado / n;
+      var pts = ((System.Collections.IEnumerable)p["pontos"]).Cast<object>().Take(120).Select(o => ((System.Collections.IEnumerable)o).Cast<object>().Select(v => Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).ToArray();
+      var o2 = new byte[pts.Length * n * n * 3]; int k = 0;
+      foreach (var q in pts) for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+        int x1 = (int)Math.Round(q[0] - lado / 2 + i * cel), y1 = (int)Math.Round(q[1] - lado / 2 + j * cel), x2 = Math.Max(x1 + 1, (int)Math.Round(q[0] - lado / 2 + (i + 1) * cel)), y2 = Math.Max(y1 + 1, (int)Math.Round(q[1] - lado / 2 + (j + 1) * cel)); long r = 0, g = 0, b = 0; int c = 0;
+        for (int y = Math.Max(0, y1); y < Math.Min(uH, y2); y++) for (int x = Math.Max(0, x1); x < Math.Min(uW, x2); x++) { int z = (y * uW + x) * 4; b += ultima[z]; g += ultima[z + 1]; r += ultima[z + 2]; c++; }
+        if (c == 0) c = 1; o2[k++] = (byte)(r / c); o2[k++] = (byte)(g / c); o2[k++] = (byte)(b / c);
+      }
+      return new Dictionary<string, object> { { "g", Convert.ToBase64String(o2) }, { "n", n }, { "ms", 0 } };
     }
 
     static Dictionary<string, object> Ler(Dictionary<string, object> p) {

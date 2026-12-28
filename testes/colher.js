@@ -8,6 +8,6 @@ const pede = o => new Promise(r => { o.id = ++n; esp.set(o.id, r); p.stdin.write
 (async () => {
   for (const f of fs.readdirSync(path.join(__dirname, 'telas')).filter(f => f.startsWith(so))) {
     const log = [], olho = { pede: async o => { const c = { ...o }, r = await pede(o); log.push([c, r]); return r; } };
-    try { const r = await ler(olho, J, { arquivo: path.join(__dirname, 'telas', f), escala: 2 }); r.bruto.ms = r.ms; if (r.itens && r.itens.length > 1) fs.writeFileSync(path.join(out, f.replace(/\.(jpg|png)$/, '.passos.gz')), require('zlib').gzipSync(JSON.stringify(log))); else fs.writeFileSync(path.join(out, f.replace(/\.(jpg|png)$/, '.json')), JSON.stringify(r.bruto)); console.log(f, r.ms, 'ms', r.foco && r.foco.base, (r.equipados || []).map(e => e.base).join()); } catch (e) { console.log(f, 'ERRO', e.message); }
+    try { const r = await ler(olho, J, { arquivo: path.join(__dirname, 'telas', f), escala: 2 }); r.bruto.ms = r.ms; if ((r.itens && r.itens.length > 1) || r.lista) fs.writeFileSync(path.join(out, f.replace('.jpg', '.passos.gz')), require('zlib').gzipSync(JSON.stringify(log))); else fs.writeFileSync(path.join(out, f.replace('.jpg', '.json')), JSON.stringify(r.bruto)); console.log(f, r.ms, 'ms', r.foco && r.foco.base, (r.equipados || []).map(e => e.base).join()); } catch (e) { console.log(f, 'ERRO', e.message); }
   } p.stdin.end();
 })();
