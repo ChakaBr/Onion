@@ -22,11 +22,11 @@ function opcoes(ls, W, H, idx) {
   return out;
 }
 // marcas numeradas na ordem da build. bruta: a gema que ele acabou de escolher, com o nível
-function conselho(r, c, { faltam, ativa }, bruta) {
+function conselho(r, c, { faltam, ativa, cheio }, bruta) {
   const b = c.build, op = r.opcoes, por = new Map(op.map(o => [o.en, o])), tipoDe = en => (GEMAS[en] || [])[1], conta = t => op.filter(o => tipoDe(o.en) === t).length, nvs = c.eu.niveisGemas || {}, tipo = bruta ? { habilidade: 'skill', espirito: 'spirit', reforco: 'support' }[bruta.especie] : ['support', 'spirit', 'skill'].sort((x, y) => conta(y) - conta(x))[0];
   const n = (bruta && bruta.nivel) || null, claras = op.map(o => o.luz).sort((x, y) => y - x), topo = claras[Math.floor(claras.length * .1)] || 255, viva = o => !o || o.luz > topo - 18, // o nome da gema que não pode ser escolhida fica apagado
     vale = h => ativa(h, c.eu) || !!nvs[h.en] && !h.antes, pos = o => (o ? { x: o.x, y: o.y, w: o.w, h: o.h } : null), marca = [];
-  if (tipo === 'support') { const v = new Set(); for (const s of faltam(c)) { if (v.has(s.en) || (n && CORTE[s.en] && CORTE[s.en] > n)) continue; v.add(s.en); marca.push({ pt: s.pt, en: s.en, faz: 'liberar', nota: `vai em ${s.em}`, corte: CORTE[s.en] || 0, onde: pos(por.get(s.en)) }); } if (n) marca.sort((x, y) => y.corte - x.corte); }
+  if (tipo === 'support') { const v = new Set(); for (const s of faltam(c)) { if (v.has(s.en) || (n && CORTE[s.en] && CORTE[s.en] > n)) continue; v.add(s.en); marca.push({ pt: s.pt, en: s.en, faz: 'liberar', nota: `vai em ${s.em}${cheio && cheio(s.en, c.eu) ? `, mas falta ${cheio(s.en, c.eu)}` : ''}`, corte: CORTE[s.en] || 0, onde: pos(por.get(s.en)) }); } if (n) marca.sort((x, y) => y.corte - x.corte); }
   else {
     const minhas = b.habilidades.filter(h => tipoDe(h.en) === tipo && vale(h)), novas = [], sobem = [];
     for (const h of minhas) { const o = por.get(h.en), t = nvs[h.en]; if (t ? (n && t >= n) || (o && !o.sobe && !viva(o)) : (n && CORTE[h.en] && CORTE[h.en] > n) || (o && !viva(o))) continue; if (o && o.sobe) sobem.push({ h, o, t: t || (o.niveis || [])[0] }); else if (t) { if (o || n) sobem.push({ h, o, t }); } else if (Object.keys(nvs).length) novas.push({ h, o }); }

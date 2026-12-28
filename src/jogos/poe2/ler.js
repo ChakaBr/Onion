@@ -87,7 +87,7 @@ function acheBase(t, classe) {
   for (let n = Math.min(ps.length, 6); n >= 1; n--) { const s = ps.slice(0, n).join(' '); if (parecido(s).length < 4) break; let r = idx.base.acha(s, n === ps.length || classe ? .8 : .88); if (r && classe && r.nota < .88 && r.item[3] !== classe) r = null; if (r && (!m || r.nota > m.nota + .06)) m = r; if (m && n === ps.length) break; }
   return m;
 }
-const ehBruta = t => ['gema de habilidade bruta', 'gema de reforco bruta', 'gema de espirito bruta'].find(g => semelhanca(parecido(t.replace(/\(.*$/, '')), parecido(g)) > .8);
+const BRUTAS = { 'gema de habilidade bruta': 'habilidade', 'gema de reforco bruta': 'reforco', 'gema de espirito bruta': 'espirito', 'gema espiritual bruta': 'espirito' }, ehBruta = t => { const p = parecido(t.replace(/\(.*$/, '')), l = Object.keys(BRUTAS).map(g => [semelhanca(p, parecido(g)), g]).sort((a, b) => b[0] - a[0])[0]; return l[0] > .8 ? l[1] : undefined; };
 
 function item(q) {
   const ls = q.linhas, tx = ls.map(l => chave(l.t)); let ic = -1, classe = null;
@@ -106,7 +106,7 @@ function item(q) {
   if (pilha >= 0 || bruta) {
     const nome = bruta ? bruta[1].t : topo.map(l => l.t).join(' ').trim(), nv = bruta ? nome.match(/v[eao]l\s*[:.]?\s*([\dIlOo]+)/i) || [0, 0] : null, b = nv ? null : base || idx.base.acha(nome, .74);
     const p = pilha >= 0 ? chave2(ls[pilha].t).match(/(\d[\d.]*)\s*\/\s*(\d+)/) : null;
-    return { tipo: nv ? 'gemaBruta' : 'moeda', nome: b ? b.item[0] : bruta ? 'Gema de ' + ({ habilidade: 'Habilidade', reforco: 'Reforço', espirito: 'Espírito' })[bruta[0].split(' ')[2]] + ' Bruta' : nome.replace(/\s*\(.*$/, ''), en: b && b.item[1], categoria: b ? b.item[3] : nv ? 'UncutSkillGem' : '', nivel: nv ? +String(nv[1]).replace(/[Il]/g, '1').replace(/[Oo]/g, '0') : null, especie: bruta ? bruta[0].split(' ')[2] : null, quantidade: p ? +p[1].replace('.', '') : 1, quadro: q, seguro: !!(b || nv) };
+    return { tipo: nv ? 'gemaBruta' : 'moeda', nome: b ? b.item[0] : bruta ? ({ habilidade: 'Gema de Habilidade Bruta', reforco: 'Gema de Reforço Bruta', espirito: 'Gema Espiritual Bruta' })[BRUTAS[bruta[0]]] : nome.replace(/\s*\(.*$/, ''), en: b && b.item[1], categoria: b ? b.item[3] : nv ? 'UncutSkillGem' : '', nivel: nv ? +String(nv[1]).replace(/[Il]/g, '1').replace(/[Oo]/g, '0') : null, especie: bruta ? BRUTAS[bruta[0]] : null, quantidade: p ? +p[1].replace('.', '') : 1, quadro: q, seguro: !!(b || nv) };
   }
   if (tx.slice(0, 5).some(t => /item de missao/.test(t))) return { tipo: 'missao', nome: topo.map(l => l.t).join(' '), quadro: q, seguro: true };
   const unico = topo.map(l => idx.unico.acha(l.t, cor === 'unico' ? .7 : .8)).filter(u => u && (u.nota >= .8 || (base && u.item[4] === base.item[1]))).sort((a, b) => b.nota - a.nota)[0], uBase = unico && cor === 'unico' ? ITENS.find(i => i[2] === 'ITEM' && i[1] === unico.item[4]) : null;
@@ -133,6 +133,17 @@ function item(q) {
   return it;
 }
 
+// "ÁREA AMPLIFICADA I" -> o item certo, com o grau conferido à parte (a leitura confunde II com Il)
+function comGrau(t, corte = .8) {
+  const g = idx.gema.acha(t, corte); if (!g) return null; let it = g.item; const gr = t.trim().match(/\s([IVXl1|]{1,4})$/), nome = semGrau(it[0]);
+  if (gr) { const grau = gr[1].replace(/[l1|]/g, 'I'); it = ITENS.find(x => x[2] === 'GEM' && x[0] === nome + ' ' + grau) || it; } else if (/ I{1,3}$/.test(it[0])) it = ITENS.find(x => x[2] === 'GEM' && x[0] === nome) || it; return { it, nota: g.nota, grau: !!gr };
+}
+// O nome da gema às vezes some na leitura da tela inteira. Relê só a faixa do nome, ampliada, na mesma foto: leva uns 10 ms.
+async function tituloDaGema(ls, r, pede) {
+  const e = r.H / 819, meio = ls.filter(l => l.x > r.W * .28 && l.y > r.H * .06 && l.y < r.H * .9), cat = meio.find(l => /[:;]/.test(l.t) && semelhanca(parecido(l.t.split(/[:;]/)[0]), 'categoria') > .75), nv = !cat && meio.find(l => /^n\S{2,4} \d{1,2}$/.test(chave(l.t)) && meio.some(o => o.y > l.y && o.y < l.y + 90 * e && Math.abs(o.x - l.x) < 12 * e && /^(custo|reserva|requer|dano de ataque|tempo de)/.test(chave(o.t)))), a = cat || nv; if (!a) return null;
+  for (const sobe of [71, 90]) { const y = Math.round(a.y - sobe * e); if (y < 0) continue; const z = await pede({ cmd: 'reler', x: Math.max(0, Math.round(a.x - 6 * e)), y, w: Math.round(300 * e), h: Math.round(24 * e), escala: Math.max(1.5, 3 / (e > 1.3 ? 1.5 : 1)) }); r.ms += z.ms || 0; if (z.erro) return null;
+    for (const l of linhas(z.linhas || [])) { const t = l.t.replace(/^[^\p{L}]+/u, ''), g = t.length > 3 && comGrau(t, .82); if (g && g.it[3].startsWith('Support') === !!cat) return { ...g, sup: !!cat, y, x: a.x, nivel: nv ? +chave(nv.t).match(/(\d+)$/)[1] : null }; } } return null;
+}
 // a gema tem o nome no topo (com ícone ao lado) e o corpo alinhado à esquerda: procura pelo que vem logo abaixo do nome
 function gemas(ls) {
   const out = [], soltas = [];
@@ -144,9 +155,7 @@ function gemas(ls) {
     const g = idx.gema.acha(l.t, .8); if (!g) { // habilidade que vem da arma, de um item ou da ascendência não está na lista de gemas: vale o nome escrito, na cor de gema e com o tipo logo abaixo
       const nome = l.t.replace(/^[^\p{L}]+|[^\p{L}IVX]+$/gu, '').replace(/^\S{1,2} (?=\p{L}{3})/u, ''), tipo = corpo[0] && Math.abs(corpo[0].y - l.y - l.h) < l.h * 1.4 && chave(corpo[0].t).length < 26 && !/^n\S{2,4} \d{1,2}$/.test(t[0]) /* nível logo abaixo: a linha é das categorias, não o nome */; if (nome.length < 4 || !tipo || /[:;]/.test(l.t) || !(l.c[2] > l.c[0] + 24 && l.c[1] > l.c[0] + 24)) continue;
       const nv0 = t.slice(0, 8).map(x => x.match(/^n\S{2,4} (\d{1,2})$/)).find(Boolean); soltas.push({ tipo: 'gema', nome: bonito(nome), en: null, suporte: sup, nivel: nv0 ? +nv0[1] : null, quadro: caixa([l, ...corpo]), seguro: true, solta: true }); continue; }
-    // I, II e III mudam a gema: confere o grau à parte, porque a leitura confunde II com Il
-    let it = g.item; const gr = l.t.trim().match(/\s([IVXl1|]{1,4})$/), nome = semGrau(it[0]);
-    if (gr) { const grau = gr[1].replace(/[l1|]/g, 'I'); it = ITENS.find(x => x[2] === 'GEM' && x[0] === nome + ' ' + grau) || it; } else if (/ I{1,3}$/.test(it[0])) it = ITENS.find(x => x[2] === 'GEM' && x[0] === nome) || it;
+    const { it } = comGrau(l.t, .8);
     if (sup !== it[3].startsWith('Support')) continue;
     const nv = t.slice(0, 8).map(x => x.match(/^n\S{2,4} (\d{1,2})$/)).find(Boolean);
     out.push({ tipo: 'gema', nome: it[0], en: it[1], suporte: sup, nivel: nv ? +nv[1] : null, quadro: caixa([l, ...corpo]), seguro: g.nota > .84 });
@@ -266,7 +275,7 @@ function lerTela(r, prontos) {
   if (prontos) achados.push(...prontos); else if (geo.length > 1) for (const p of geo) { const f = P.fileiras(r.linhas, p), i = montaItem(f.ls, p, f.borda); if (i) achados.push(i); }
   if (!achados.length || (!prontos && geo.length > 1) || prontos) for (const q of achados[0] && achados[0].tipo === 'gema' ? [] : quadros(naLista ? util.filter(l => !NV.test(l.t) && !(l.x < W * .39 && listaNv.length && l.x >= Math.min(...listaNv.map(n => n.x)) - 90)) : util)) { if (q.linhas.length < 2 || (geo.length > 1 && dentro(q)) || q.linhas.some(l => /^(custo \d+ de mana|dano de ataque \d+$|tempo de conjuracao)/.test(chave(l.t).replace(/ ?%$/, '')))) continue; /* custo de mana é de gema, não de equipamento */ const i = item(q); if (i) achados.push(i); }
   const lista = habilidades(ls), saida = { tela: tela || (listaNv.length > 2 ? 'habilidades' : ''), nivel, W, H, linhas: ls.length, personagem };
-  if (saida.tela === 'habilidades') { const es = ls.filter(l => l.y < H * .25).map(l => chave(l.t).match(/(?:^| )(\d{1,3}|o) de esp.?r[il1]/)).find(Boolean); if (es) saida.espirito = es[1] === 'o' ? 0 : +es[1]; saida.habilidades = lista; saida.releitura = [{ x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .26), h: Math.round(H * .66), escala: Math.min(4, 4400 / W) }]; }
+  if (saida.tela === 'habilidades') { const es = ls.filter(l => l.y < H * .25).map(l => chave(l.t).match(/(?:^| )(\d{1,3}|o) de esp.?r[il1]/)).find(Boolean); if (es) saida.espirito = es[1] === 'o' ? 0 : +es[1]; const cp = capacidade(ls, W, H); if (cp) saida.capacidade = cp; saida.habilidades = lista; saida.releitura = [{ x: Math.round(W * .125), y: Math.round(H * .15), w: Math.round(W * .26), h: Math.round(H * .66), escala: Math.min(4, 4400 / W) }]; }
   if (achados[0] && achados[0].tipo === 'gema' && saida.tela === 'habilidades') achados[0].encaixada = ls.some(l => l.y > H * .93 && /selecao de gemas|desequipar gemas|gerenciar encaixes/.test(chave(l.t)));
   // o item em foco é o que não está equipado; os equipados servem de comparação
   const itens = achados.filter(a => a.quadro.linhas.length > 1).sort((a, b) => b.seguro - a.seguro || b.quadro.linhas.length - a.quadro.linhas.length);
@@ -275,6 +284,8 @@ function lerTela(r, prontos) {
   saida.inspecao = ls.some(l => l.y > H * .9 && /expandir/.test(chave(l.t)) && /fechar|navegar/.test(chave(l.t))) || ls.some(l => l.y > H * .85 && semelhanca(chave(l.t), 'modo de inspecao') > .75);
   return saida;
 }
+// "Capacidade de Gema de Reforço: For (12/25), Des (12/17), Int (5/4)", no pé da lista
+function capacidade(ls, W, H) { const l = ls.filter(l => l.y > H * .8 && l.y < H * .87 && l.x < W * .4).map(l => l.t).join(' '), p = [...l.matchAll(/\(\s*([\dOolI]{1,2})\s*[\/|]\s*([\dOolI]{1,2})\s*\)?/g)].map(m => [m[1], m[2]].map(x => +x.replace(/[Oo]/g, '0').replace(/[lI]/g, '1'))); return p.length === 3 && p.every(x => x[1] > 0 && x[1] < 80 && x[0] < 80) ? { s: p[0], d: p[1], i: p[2] } : null; }
 // habilidades que não vêm de gema: o ataque de cada arma, a ascendência e algumas peças únicas
 const SEM_GEMA = ['Aparar', 'Golpe com Espada', 'Golpe com Espadas', 'Caminhante das Chamas', 'Sangue da Arena', 'Golpe com Maça', 'Golpe com Machado', 'Golpe com Lança', 'Golpe com Mangual', 'Golpe com Bordão', 'Disparo de Arco', 'Disparo de Besta', 'Soco', 'Erguer Escudo'], semGema = SEM_GEMA.map(n => [n, parecido(n)]);
 const nomeia = t => { if (!t) return null; const g = idx.gema.acha(t, .76), p = parecido(t), o = semGema.map(([n, k]) => ({ n, nota: semelhanca(p, k) })).sort((a, b) => b.nota - a.nota)[0]; if (o.nota > .78 && (!g || o.nota >= g.nota)) return { nome: o.n, en: null, nota: o.nota }; return g && !g.item[3].startsWith('Support') ? { nome: g.item[0], en: g.item[1], nota: g.nota } : null; };
@@ -294,7 +305,9 @@ async function encaixes(s, r, pede) {
     if (!z.erro) for (const l of linhas(z.linhas)) { const t = EN.linhaDe(l.t), h = rs.find(q => Math.abs(q.y - l.y - l.h / 2) < 10 * H / 819), n = t && h ? nomeia(t) : null; if (!h || !t) continue; if (n && (!h.lido || n.nota > h.lido.nota)) h.lido = n; if (!h.nome) h.nome = t; }
   }
   for (const h of rs) { if (h.lido) { h.nome = h.lido.nome; h.en = h.lido.en; } else h.nome = bonito(h.nome); delete h.lido; }
-  s.lista = rs; const f = s.foco, dono = rs.find(h => h.encaixes.some(e => e.aqui));
+  s.lista = rs; const dono = rs.find(h => h.encaixes.some(e => e.aqui)), T = await tituloDaGema(ls, r, pede);
+  if (T) { const velho = s.foco && s.foco.tipo === 'gema' ? s.foco : null, e = r.H / 819; if (!velho || velho.en !== T.it[1]) s.foco = { ...(velho || {}), tipo: 'gema', nome: T.it[0], en: T.it[1], suporte: T.sup, nivel: velho && velho.nivel || T.nivel, solta: false, seguro: true, quadro: velho ? velho.quadro : { x: T.x - 14 * e, y: T.y - 6 * e, w: 430 * e, h: 300 * e, linhas: [] } }; else velho.seguro = true; }
+  const f = s.foco;
   if (!f) { // o quadro da direita não foi reconhecido, mas a linha escolhida diz qual é a habilidade
     const h = rs.find(h => h.escolhida && h.nome); if (h) { const e = r.H / 819; s.foco = { tipo: 'gema', nome: h.nome, en: h.en || null, suporte: false, encaixada: true, seguro: true, linha: h, quadro: { x: h.x - 82 * e, y: h.y - 12 * e, w: 430 * e, h: 66 * e, linhas: [] } }; } return s;
   }

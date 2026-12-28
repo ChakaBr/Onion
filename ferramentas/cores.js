@@ -1,0 +1,5 @@
+// Gera src/jogos/poe2/dados/cor-reforco.json: qual atributo cada gema de reforço ocupa (s: Força, d: Destreza, i: Inteligência).
+// Uso: node ferramentas/cores.js <pasta do PathOfBuilding-PoE2>/src/Data/Gems.lua
+const fs = require('fs'), path = require('path'), D = path.join(__dirname, '../src/jogos/poe2/dados'), GE = require(D + '/gemas.json'), o = {}, t = fs.readFileSync(process.argv[2], 'utf8').split(/\n\t\["Metadata/);
+for (const b of t) { const n = (b.match(/\n\t\tname = "([^"]+)"/) || [])[1]; if (!n || !/gemType = "Support"/.test(b) || !GE[n]) continue; const q = k => +((b.match(new RegExp('req' + k + ' = (\\d+)')) || [])[1] || 0), c = [['s', q('Str')], ['d', q('Dex')], ['i', q('Int')]].filter(x => x[1] >= 50).map(x => x[0]).join(''); if (c) o[n] = c; }
+fs.writeFileSync(D + '/cor-reforco.json', JSON.stringify(o) + '\n'); const s = Object.keys(GE).filter(n => GE[n][1] === 'support'); console.log(Object.keys(o).length, 'de', s.length, '| sem cor:', s.filter(n => !o[n]).slice(0, 12).join(', '));

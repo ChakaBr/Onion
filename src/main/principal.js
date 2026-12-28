@@ -40,16 +40,18 @@ function reconhece(nome) { // true: é o personagem da build em uso
   if (ids.length) { trocaNome.n = 0; status.outro = ''; const id = ids.sort((a, b) => (D().eu[b].visto || 0) - (D().eu[a].visto || 0))[0]; D().build[atual.jogo.info.id] = id; escolhe(); E.salva(); manda(); mostra({ tipo: 'recado', titulo: `Agora é ${nome}`, texto: `Troquei para a build dele: ${atual.build.nome}.` }); return 'trocou'; }
   if (status.outro !== nome) { status.outro = nome; manda(); mostra({ tipo: 'recado', titulo: `Personagem novo: ${nome}`, texto: `Abra o Onion${D().botaoMenu ? ' (' + nomeBotoes(D().botaoMenu) + ')' : ''} e diga qual é a build dele. Até lá eu não guardo nada.` }); } return false;
 }
+const capCheia = p => `${p.nome} estourou: ${p.usa} de ${p.tem}. Chegue a ${p.chegar} de ${p.nome} ou tire uma gema ${p.cor}, senão o jogo desliga gema.`;
 function trata(r, cont, origem) {
   const dele = atual.jogo.info.id === 'poe2' ? reconhece(r.personagem) : true; if (dele === 'trocou') return; const m = dele ? eu() : JSON.parse(JSON.stringify(eu())); if (dele) m.visto = Date.now(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel; if (!dele) { if (status.outro) return; r = { ...r, lista: null, equipados: [] }; }
   for (const q of r.equipados || []) guardaEquipado(q, r.equipados);
   if (r.lista && atual.jogo.sincroniza && atual.jogo.sincroniza(r, m, D().icones || (D().icones = []), atual.build)) E.salva();
+  if (r.espirito != null) m.espirito = r.espirito; if (r.capacidade) m.capacidade = r.capacidade;
   if (r.tela === 'gravar') return escolheGema(r);
   if ((r.itens || []).length > 1 && atual.jogo.comparar) return compara(r);
   if (r.foco) {
     auto.tela = r.inspecao ? 'inspecao' : r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel && r.foco.en) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
     if (r.foco.tipo === 'gemaBruta') sessao.bruta = { especie: r.foco.especie, nivel: r.foco.nivel, hora: Date.now() }; if (r.foco.lugar === 'joia' && !r.foco.equipado) guardaJoia(r.foco, v); const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
-    return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
+    const alerta = r.tela === 'habilidades' && atual.jogo.estouro ? atual.jogo.estouro(m).map(capCheia).join(' ') : ''; return mostra({ tipo: 'item', item, alerta, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
   }
   const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && r.tela !== 'passivas' && (!mudou || r.tela !== 'habilidades'))) return; /* a árvore mostra o próximo ponto toda vez que é aberta */ if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
   mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
@@ -86,7 +88,7 @@ const corteDe = en => (atual.jogo.corte ? atual.jogo.corte(en) : '');
 function confereHabilidades(r) {
   const m = eu(), b = atual.build; if (!b) return; if (Date.now() - sessao.conferidaEm > 90e3) sessao.conferidas = {}; sessao.conferidaEm = Date.now(); const marcas = [];
   for (const h of r.habilidades || []) { m.niveisGemas[h.en] = h.nivel; sessao.conferidas[h.en] = 1; const q = b.habilidades.find(x => x.en === h.en), falta = q && !q.antes ? q.suportes.filter(s => !m.postas[q.en + '|' + s.en]) : []; marcas.push({ x: h.x, y: h.y, w: h.w, h: h.h, nome: h.nome, certo: !!q, falta: falta.map(s => ({ pt: s.pt, n: corteDe(s.en) })), total: q ? q.suportes.length : 0 }); }
-  E.salva(); if (r.espirito != null) m.espirito = r.espirito; E.salva(); const ativa = atual.jogo.ativa || (x => !x.quando), dicas = m.espirito ? b.habilidades.filter(x => x.quando && !m.niveisGemas[x.en] && ativa(x, m)).map(x => `Você tem ${m.espirito} de Espírito livre: já dá para ligar ${x.pt}.`) : []; const faltam = b.habilidades.filter(x => ativa(x, m) && !sessao.conferidas[x.en]).map(x => ({ pt: x.pt, n: corteDe(x.en) })); mostra({ tipo: 'habilidades', marcas, faltam, dicas });
+  E.salva(); const passou = atual.jogo.estouro ? atual.jogo.estouro(m) : []; E.salva(); const ativa = atual.jogo.ativa || (x => !x.quando), dicas = m.espirito ? b.habilidades.filter(x => x.quando && !m.niveisGemas[x.en] && ativa(x, m)).map(x => `Você tem ${m.espirito} de Espírito livre: já dá para ligar ${x.pt}.`) : []; const faltam = b.habilidades.filter(x => ativa(x, m) && !sessao.conferidas[x.en]).map(x => ({ pt: x.pt, n: corteDe(x.en) })); for (const p of passou) dicas.unshift(capCheia(p)); mostra({ tipo: 'habilidades', marcas, faltam, dicas, passou: passou.length > 0 });
 }
 function proximas(n = 1) {
   const b = atual.build, m = eu(), p = b && b.passivas; if (!p) return { grupos: [], feito: 0, total: 0 }; const G = p.paradas.filter(g => g[g.length - 1] > m.feitoAte).slice(0, n + 2);
