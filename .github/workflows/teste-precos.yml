@@ -1,0 +1,3 @@
+name: Testar segunda fonte de preços
+on: { push: { branches: [laboratorio], paths: [testes/precos-ao-vivo.js, .github/workflows/teste-precos.yml] }, workflow_dispatch: }
+jobs: { precos: { runs-on: ubuntu-latest, steps: [{ uses: actions/checkout@v4 }, { run: 'node testes/precos-ao-vivo.js' }] } }
