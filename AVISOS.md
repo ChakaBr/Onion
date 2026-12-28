@@ -9,7 +9,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | [Path of Building (PoE 2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | Força das bases, nomes dos atributos no filtro, conferência do nível das gemas e origem dos dados do POE2 AutoBuild | MIT |
 | [NeverSink's filter 2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | Base do filtro de itens | MIT |
 | [Exile UI](https://github.com/Lailloken/Exile-UI) | Até quanto cada atributo chega por nível | MIT |
-| [RePoE](https://github.com/repoe-fork/poe2) | Nível da gema bruta de cada gema | MIT |
+| [RePoE](https://github.com/repoe-fork/poe2) | Nível da gema bruta de cada gema e desenho oficial das gemas de reforço, para reconhecê-las no encaixe | MIT |
 | [Electron](https://github.com/electron/electron) e [electron-updater](https://github.com/electron-userland/electron-builder) | Programa e atualização | MIT |
 | Bricolage Grotesque e Atkinson Hyperlegible Next | Letras da interface | SIL OFL 1.1 |
 | [poe2scout](https://poe2scout.com) | Preços, quando a tabela principal atrasa | Uso pela API pública, com o programa identificado |
