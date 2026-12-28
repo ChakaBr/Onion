@@ -1,7 +1,7 @@
 {
  "id": "poe2-sangramento-mestre-de-armas",
  "jogo": "poe2",
- "versao": 1,
+ "versao": 2,
  "nome": "Sangramento Mestre de Armas",
  "autor": "P4wnyhof",
  "classe": "Duelista",
@@ -1267,6 +1267,8 @@
   "armas": [
    "Two Hand Swords"
   ],
+  "defesa": ["A"],
+  "atributos": ["fisico", "velocidade", "corpo", "vida", "fogo", "frio", "raio", "caosres", "todasres", "forca", "destreza", "movimento"],
   "gemaHabilidade": 9,
   "gemaEspirito": 8,
   "gemaReforco": 3,

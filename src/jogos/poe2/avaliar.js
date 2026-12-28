@@ -1,5 +1,5 @@
 // Decide USA, GUARDA, ANUNCIA (vale orbes), VENDE (para o vendedor) ou NÃO SEI. A build manda primeiro; o preço vem depois.
-const { chave } = require('../../nucleo/texto'), C = require('../../nucleo/comparar'), { buscar } = require('./buscar'), CORTE = require('./dados/cortes.json');
+const { chave } = require('../../nucleo/texto'), C = require('../../nucleo/comparar'), { buscar } = require('./buscar'), CORTE = require('./dados/cortes.json'), GEMAS = require('./dados/gemas.json');
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'], corte = en => ROMANO[CORTE[en] || 0] || ''; // nível da gema bruta que libera a gema, em romano como no jogo
 const NOME = { usa: 'USA', guarda: 'GUARDA', vender: 'ANUNCIA', vende: 'VENDE', naosei: 'NÃO SEI' };
 const v = (veredito, motivo, x = {}) => ({ veredito, palavra: NOME[veredito], motivo, ...x });
@@ -53,17 +53,20 @@ function avaliar(it, c) {
 
 function bruta(it, c, P) {
   const b = c.build, n = it.nivel || 0, f = b.filtro || {}; if (!n) return v('naosei', 'Não li o nível da gema bruta.');
-  if (it.especie === 'habilidade') {
-    const nv = (c.eu.niveisGemas || {}), l = b.habilidades.filter(h => nv[h.en] && nv[h.en] < n).sort((x, y) => nv[x.en] - nv[y.en]);
-    const alvo = b.habilidades.find(h => nv[h.en] && nv[h.en] < n) || l[0];
-    if (alvo) return v('usa', `Sobe ${alvo.pt} do nível ${nv[alvo.en]} para o ${n}. Comece por ela.`, P({}));
-    return n >= (f.gemaHabilidade || 1) ? v('guarda', Object.keys(nv).length ? 'Suas habilidades da build já estão neste nível ou acima.' : 'Abra a tela Habilidades uma vez para eu saber o nível das suas gemas.', P({})) : v('vende', 'Nível baixo para as suas habilidades.', P({}));
+  const nvs = c.eu.niveisGemas || {}, tipo = it.especie === 'espirito' ? 'spirit' : 'skill', minhas = b.habilidades.filter(h => !h.quando && (GEMAS[h.en] || [])[1] === tipo);
+  if (it.especie === 'habilidade' || it.especie === 'espirito') {
+    // a gema bruta cria uma habilidade que falta, ou sobe o nível de uma que já existe
+    const visto = Object.keys(nvs).length, cria = visto ? minhas.filter(h => !nvs[h.en] && CORTE[h.en] && CORTE[h.en] <= n) : [], sobe = minhas.filter(h => nvs[h.en] && nvs[h.en] < n), g = l => l.map(h => ({ pt: h.pt, en: h.en, n: corte(h.en), s: 'falta', nota: nvs[h.en] ? `do nível ${nvs[h.en]} para o ${n}` : 'você ainda não tem' }));
+    if (cria.length) return v('usa', cria.length > 1 ? 'Cria habilidades da sua build:' : `Cria ${cria[0].pt}, que falta na sua build.`, P({ gemas: g([...cria, ...sobe]).slice(0, 8) }));
+    if (sobe.length) return v('usa', `Sobe ${sobe[0].pt} do nível ${nvs[sobe[0].en]} para o ${n}. Comece por ela.`, P({ gemas: sobe.length > 1 ? g(sobe).slice(0, 8) : undefined }));
+    const min = (it.especie === 'espirito' ? f.gemaEspirito : f.gemaHabilidade) || 1; if (!visto) return v('guarda', 'Abra a tela Habilidades uma vez para eu saber o nível das suas gemas.', P({}));
+    return minhas.length && minhas.every(h => nvs[h.en]) ? (n >= min ? v('guarda', `Suas gemas ${tipo === 'spirit' ? 'de espírito' : 'de habilidade'} da build já estão neste nível ou acima.`, P({})) : v('vende', 'Nível abaixo do que você já usa.', P({}))) : n >= min ? v('guarda', minhas.length ? 'As que faltam pedem nível maior.' : 'Sua build não usa gema desse tipo agora.', P({})) : v('vende', 'Nível baixo para a sua build.', P({}));
   }
   if (it.especie === 'reforco') {
     const falta = faltam(c).filter(s => CORTE[s.en] && CORTE[s.en] <= n).sort((x, y) => CORTE[y.en] - CORTE[x.en]), uteis = falta.filter(s => CORTE[s.en] === n), l = (uteis.length ? uteis : falta).slice(0, 8).map(s => ({ pt: s.pt, en: s.en, n: corte(s.en), s: 'falta', nota: s.em }));
     return falta.length ? v('usa', uteis.length ? 'Dá para gravar, da sua build:' : `Nenhuma que falta pede o nível ${ROMANO[n]}, mas ela também grava:`, P({ gemas: l })) : v('guarda', faltam(c).length ? `As gemas que faltam pedem nível maior que ${ROMANO[n]}.` : 'Guarde para as próximas gemas de reforço.', P({}));
   }
-  return n >= (f.gemaEspirito || 1) ? v('guarda', 'Serve para o Arauto Sangrento ou outra gema de espírito.', P({})) : v('vende', 'Nível baixo para as suas gemas de espírito.', P({}));
+  return v('naosei', 'Não reconheci o tipo desta gema bruta.');
 }
 const faltam = c => c.build.habilidades.filter(h => !h.quando).flatMap(h => h.suportes.filter(s => !(c.eu.postas || {})[h.en + '|' + s.en]).map(s => ({ ...s, n: corte(s.en), em: h.pt })));
 
@@ -193,4 +196,9 @@ function comparar(itens, c) {
   return itens.map(it => ({ it, v: out.get(it) }));
 }
 const semNome = () => ({ ...v('naosei', 'Identifique antes de decidir.'), palavra: 'IDENTIFIQUE' });
-module.exports = { avaliar, comparar, nota, faltam, corte, NOME, chave };
+// que gemas brutas a build precisa agora, para o filtro de itens: nível mínimo de cada tipo
+function precisa(c) {
+  const nvs = c.eu.niveisGemas || {}, visto = Object.keys(nvs).length, out = faltam(c).map(s => ({ especie: 'reforco', nivel: CORTE[s.en] || 0 })); if (visto) for (const h of c.build.habilidades) { const t = (GEMAS[h.en] || [])[1]; if (h.quando || !/^(skill|spirit)$/.test(t || '')) continue; out.push({ especie: t === 'spirit' ? 'espirito' : 'habilidade', nivel: nvs[h.en] ? nvs[h.en] + 1 : CORTE[h.en] || 0 }); }
+  return out.filter(x => x.nivel > 0);
+}
+module.exports = { avaliar, comparar, nota, faltam, precisa, corte, NOME, chave };

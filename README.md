@@ -16,8 +16,9 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 - **Hora de trocar:** avisa na cidade quando uma peça ficou fraca.
 - **Mercado de Trocas:** olha o item selecionado e diz COMPRE ou NÃO COMPRE, com o que você ganha e o que perde.
 - **Habilidades:** ao selecionar uma, mostra as gemas da build em ordem, com destaque nas que já estão nela. Reconhece as gemas encaixadas pelo desenho.
-- **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo, de perto e na árvore inteira.
-- **Filtro de itens:** cria e aplica o filtro da build. Por padrão nada some do chão.
+- **Passivas:** diz as próximas bolinhas, em qual conjunto de armas e com qual atributo, de perto e na árvore inteira, com o zoom que você escolher.
+- **Filtro de itens:** você escolhe arma, tipo de armadura, atributos, cor, tamanho e som, e ativa no jogo com um botão. Por padrão nada some do chão.
+- **Vários personagens:** reconhece de quem é a tela pelo nome e usa a build certa.
 - **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building.
 - **Planejador do jogo:** envia a build para o planejador que já vem no Path of Exile 2.
 - **Preços:** valor de orbes, gemas brutas e únicos, na moeda em que se anuncia, atualizado de hora em hora.
@@ -27,6 +28,8 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 ![As gemas da habilidade: verde já está nela, dourado falta](recursos/exemplo-habilidades.jpg)
 
 ![No Mercado de Trocas, a resposta é só do item selecionado](recursos/exemplo-mercado.jpg)
+
+![O filtro: cada etiqueta com a sua cor, tamanho e som](recursos/exemplo-filtro.jpg)
 
 Também dá para cadastrar **outros jogos** com itens: você diz quais atributos quer e ele compara.
 
@@ -63,11 +66,19 @@ A GGG não aprova programas de terceiros. O uso é por sua conta.
 
 ## Apoie o projeto
 
-O Onion é grátis. Se ele ajudou você, dá para doar qualquer valor por Pix para **SamurayChaka**.
+O Onion é grátis, sem anúncio e com tudo liberado. Quem mantém ele vivo é quem apoia: cada atualização do jogo muda gemas, itens e telas, e o Onion precisa mudar junto.
+
+| R$ 5 | R$ 10 | R$ 25 | R$ 50 | R$ 100 |
+| --- | --- | --- | --- | --- |
+| Um café | Um café com pão de queijo | Uma noite de trabalho no Onion | Um empurrão em função nova | Apoio de verdade |
+
+Pix para **SamurayChaka**, no valor que você quiser:
 
 <img src="recursos/doacao-qr.png" width="240" alt="QR Code do Pix para SamurayChaka">
 
 Chave aleatória: `6a529652-9c22-4cea-9279-e62e3a643392`
+
+**Apoiou? Peça uma melhoria.** Escreva o pedido na mensagem do Pix ou abra um [pedido aqui](https://github.com/ChakaBr/Onion/issues/new). Os pedidos de quem apoia são lidos primeiro. Não poste comprovante, CPF nem telefone: a página é pública.
 
 ## Para quem programa
 

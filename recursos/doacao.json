@@ -1,5 +1,34 @@
 {
  "nome": "SamurayChaka",
  "chave": "6a529652-9c22-4cea-9279-e62e3a643392",
- "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a6433925204000053039865802BR5912SamurayChaka6006BRASIL62070503***63041862"
+ "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a6433925204000053039865802BR5912SamurayChaka6006BRASIL62070503***63041862",
+ "pedido": "https://github.com/ChakaBr/Onion/issues/new?title=%5BPedido+de+apoiador%5D+&body=O+que+eu+quero+no+Onion%3A%0A%0A%0AJogo%2C+classe+e+build%3A%0A%0A%0AQuando+isso+me+ajudaria%3A%0A%0A%0A---%0AJ%C3%A1+apoiei+por+Pix%3A+sim+%2F+ainda+n%C3%A3o%0A%28N%C3%A3o+poste+comprovante%2C+CPF+nem+telefone.+Esta+p%C3%A1gina+%C3%A9+p%C3%BAblica.%29%0A",
+ "pedidos": "https://github.com/ChakaBr/Onion/issues",
+ "valores": [
+  {
+   "valor": 5,
+   "texto": "Um café",
+   "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a64339252040000530398654045.005802BR5912SamurayChaka6006BRASIL62070503***6304547B"
+  },
+  {
+   "valor": 10,
+   "texto": "Um café com pão de queijo",
+   "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a643392520400005303986540510.005802BR5912SamurayChaka6006BRASIL62070503***6304F015"
+  },
+  {
+   "valor": 25,
+   "texto": "Uma noite de trabalho no Onion",
+   "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a643392520400005303986540525.005802BR5912SamurayChaka6006BRASIL62070503***6304384B"
+  },
+  {
+   "valor": 50,
+   "texto": "Um empurrão em função nova",
+   "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a643392520400005303986540550.005802BR5912SamurayChaka6006BRASIL62070503***63040D34"
+  },
+  {
+   "valor": 100,
+   "texto": "Apoio de verdade",
+   "copiaECola": "00020126580014br.gov.bcb.pix01366a529652-9c22-4cea-9279-e62e3a6433925204000053039865406100.005802BR5912SamurayChaka6006BRASIL62070503***6304AD2E"
+  }
+ ]
 }

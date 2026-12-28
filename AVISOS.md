@@ -6,12 +6,13 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | --- | --- | --- |
 | [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) | Nomes de itens e atributos em português | MIT |
 | [POE2 AutoBuild](https://github.com/Sinoffate/POE2-AutoBuild) | Árvore de passivas e gemas | MIT |
-| [Path of Building (PoE 2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | Origem dos dados do POE2 AutoBuild | MIT |
+| [Path of Building (PoE 2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | Força das bases, nomes dos atributos no filtro, conferência do nível das gemas e origem dos dados do POE2 AutoBuild | MIT |
 | [NeverSink's filter 2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | Base do filtro de itens | MIT |
 | [Exile UI](https://github.com/Lailloken/Exile-UI) | Até quanto cada atributo chega por nível | MIT |
 | [RePoE](https://github.com/repoe-fork/poe2) | Nível da gema bruta de cada gema | MIT |
 | [Electron](https://github.com/electron/electron) e [electron-updater](https://github.com/electron-userland/electron-builder) | Programa e atualização | MIT |
 | Bricolage Grotesque e Atkinson Hyperlegible Next | Letras da interface | SIL OFL 1.1 |
+| [poe2scout](https://poe2scout.com) | Preços, quando a tabela principal atrasa | Uso pela API pública, com o programa identificado |
 | [poe.ninja](https://poe.ninja) | Preços | Uso conforme a [documentação da API](https://poe.ninja/docs/api) |
 
 A build de exemplo segue o guia de [P4wnyhof](https://mobalytics.gg/poe-2/builds/p4wnyhofs-explosive-bleed-master-at-arms-duelist).

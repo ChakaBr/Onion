@@ -31,14 +31,14 @@ jobs:
           gcc -shared -o olho/bin/teste/xinput1_4.dll testes/xinput-falso.c testes/xinput-falso.def
       - name: Teste de ponta a ponta
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 14
         env:
           ONION_TESTE: windows
           ONION_OLHO: ${{ github.workspace }}\olho\bin\teste\onion-olho.exe
           ONION_PAD: ${{ runner.temp }}\pad.txt
           ONION_PASTA: ${{ runner.temp }}\onion
           ONION_SAIDA: ${{ github.workspace }}\saida
-          ONION_LINKS: https://mobalytics.gg/poe-2/builds/p4wnyhofs-explosive-bleed-master-at-arms-duelist https://youtu.be/tdm1m5E6DFE
+          ONION_LINKS: https://mobalytics.gg/poe-2/builds/p4wnyhofs-explosive-bleed-master-at-arms-duelist https://youtu.be/tdm1m5E6DFE https://mobalytics.gg/poe-2/profile/spudtheking/builds/warrior-leveling-build_poe2-1-0 https://mobalytics.gg/poe-2/profile/screamheart/builds/poe-2-arctic-wolf-druid-build-guide https://mobalytics.gg/poe-2/builds/huntress-leveling-build-wilsunboxile
         run: |
           npx electron . | Out-Host
           Get-Content saida\log.txt
