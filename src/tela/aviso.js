@@ -2,6 +2,8 @@ const palco = document.getElementById('palco'), V = { usa: '--usa', guarda: '--g
 const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const quanto = d => Math.round(Math.min(999, Math.abs(d))) + '% ' + (d > 0 ? 'melhor' : 'pior'); // comparado com o que está em uso
 // lista embaixo da decisão: gemas da habilidade, o que buscar no próximo item, ou o que muda na compra
+// o encaixe de joia da árvore: qual pôr e o que procurar nela
+const daJoia = j => { const c = h('div', 'joia'), u = h('ul'); c.append(h('b', '', `Procure na ${j.nome}:`)); for (const a of j.atributos) u.append(h('li', '', a)); c.append(u); if (j.outra) c.append(h('small', '', `Também serve ${j.outra.nome} (${j.outra.cor}) com: ${j.outra.atributos.join('; ')}.`)); if (j.tenho) c.append(h('small', 'tenho', `A melhor que já vi com você: ${j.tenho}.`)); return c; };
 const lista = v => { const l = v.gemas || v.busca || v.troca; if (!l || !l.length) return ''; const u = h('ul', 'gl'); for (const g of l) { const i = h('li', g.s + (g.aqui ? ' aqui' : '')), d = h('span', ''); if (g.n) d.append(h('i', 'nv', g.n)); d.append(g.pt); if (g.nota) d.append(h('small', '', ' ' + g.nota)); i.append(d); u.append(i); } if (l.some(g => g.n)) u.append(h('li', 'rodape', 'O número é o nível da gema bruta.')); return u; };
 const nomes = l => { const s = h('span', 'gema'); for (const g of l) { const d = h('div'); if (g.n) d.append(h('i', 'nv', g.n)); d.append(g.pt); s.append(d); } return s; };
 const valor = v => (v.veredito === 'vender' && !v.emUso ? 'Anuncie por ' : 'Vale ') + v.preco.texto;
@@ -33,7 +35,7 @@ onion.aviso(async a => {
     if (!g) c.append(h('h2', '', a.total ? 'Sequência completa' : 'Esta build não trouxe a árvore'));
     else {
       await Mapa.carrega(); const ns = g.map(p => p.n), lista = ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns.at(-1) : String(ns[0]); c.append(h('h2', '', `Próximo ponto: ${lista}`));
-      const b = h('div', 'bolas'); for (const p of g) { const d = Mapa.descreve(p), l = h('div', 'bola'), i = h('i', '', p.n); i.style.setProperty('--b', d.cor); const x = h('div', '', d.texto); x.append(h('small', '', d.conj + (p.livro ? ', com ponto de livro' : ''))); l.append(i, x); b.append(l); }
+      const b = h('div', 'bolas'); for (const p of g) { const d = Mapa.descreve(p), l = h('div', 'bola'), i = h('i', '', p.n); i.style.setProperty('--b', d.cor); const x = h('div', '', d.texto); x.append(h('small', '', d.conj + (p.livro ? ', com ponto de livro' : ''))); l.append(i, x); b.append(l); if (p.joia) b.append(daJoia(p.joia)); }
       const m = h('div', 'mapas'), perto = h('canvas'), toda = h('canvas'), f1 = h('figure'), f2 = h('figure'); f1.append(perto, h('figcaption', '', 'De perto')); f2.append(toda, h('figcaption', '', 'Na árvore inteira')); m.append(f1, f2); c.append(b, m); palco.append(c); const V = (await onion.acao('visao')).ok; Mapa.par(perto, toda, { build: V.build, feitoAte: a.feito, alvo: ns }, V.mapa || {}); fala('Próximo ponto: ' + lista, a.voz);
     } if (!g) palco.append(c);
   } else if (a.tipo === 'troca') {

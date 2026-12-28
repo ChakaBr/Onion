@@ -435,8 +435,8 @@
     "Empowered Attacks deal #% increased Damage": 1.6,
     "#% increased Damage with Swords": 1.6,
     "#% increased Attack Speed": 4,
-    "#% increased Magnitude of Damaging Ailments you inflict": 2.2,
-    "#% increased Magnitude of Ailments you inflict": 2.2,
+    "#% increased Magnitude of Damaging Ailments you inflict": 3,
+    "#% increased Magnitude of Ailments you inflict": 3,
     "#% increased maximum Life": 8
    }
   }
@@ -1275,7 +1275,9 @@
   "som": true,
   "esconder": false,
   "joias": [
-   "Ruby"
+   "Emerald",
+   "Ruby",
+   "Diamond"
   ],
   "patuas": [
    "Thawing Charm"
