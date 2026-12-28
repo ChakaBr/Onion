@@ -1,7 +1,7 @@
-- Explica melhor qual modo de tela usar no jogo.
+**Agora tudo é no controle, e ele marca sozinho.**
 
-Da versão 1.0.1:
-
-- Importa builds melhor: descobre a arma pelas habilidades, abre a página quando o site pede confirmação e aceita o texto do guia copiado.
-- A tela de Habilidades não é mais confundida com um item.
-- Ocupa menos memória com o painel fechado.
+- Abra o inventário ou o baú e passe pelos itens: a cor aparece em cada um, sem apertar mais nada.
+- Funciona com o direcional e com o analógico.
+- Ao abrir Habilidades ou Passivas, mostra sozinho o que falta e os próximos pontos.
+- Exibir (⧉) + Menu (≡) juntos abrem o painel do Onion.
+- Durante a luta ele fica quieto.

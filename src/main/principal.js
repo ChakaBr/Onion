@@ -6,7 +6,7 @@ const Olho = require('./olho'), Estado = require('./estado'), Builds = require('
 if (!app.requestSingleInstanceLock()) app.quit();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.setAppUserModelId('br.com.chaka.onion'); app.setName('Onion');
 
-let E, builds, olho, registro, precos, painel, aviso, bandeja, atual = { jogo: null, build: null }, sessao = { itens: [], conferidas: {}, conferidaEm: 0 }, lendo = false, continuo = null, janelaJogo = null, ultimoFoco = 0, status = { olho: 'abrindo', controle: false, jogo: false, tela: '', atualizacao: '', aviso: '' };
+let E, builds, olho, registro, precos, painel, aviso, bandeja, atual = { jogo: null, build: null }, sessao = { itens: [], conferidas: {}, conferidaEm: 0 }, lendo = false, continuo = null, janelaJogo = null, status = { olho: 'abrindo', controle: false, jogo: false, tela: '', atualizacao: '', aviso: '' };
 const D = () => E.d, eu = () => E.eu(atual.build), exeOlho = () => (process.platform === 'win32' ? [path.join(app.isPackaged ? process.resourcesPath : RAIZ, 'olho', app.isPackaged ? '' : 'bin/saida', 'onion-olho.exe')] : [process.execPath, [path.join(RAIZ, 'testes', 'olho-falso.js')]]);
 
 function escolhe() { // jogo e build ativos
@@ -23,7 +23,8 @@ async function olhar(origem) {
     acompanhaJogo(j); if (!j.achou) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não achei o jogo aberto', texto: `Abra o ${atual.jogo.info.nome} e aperte de novo.` }); return; }
     if (!j.frente && !TESTE) return; // nunca lê outra janela que não seja o jogo
     if (j.minimizada || j.w < 300) return; janelaJogo = j; if (!cont && aviso.isVisible()) { aviso.webContents.send('limpa'); await new Promise(r => setTimeout(r, 45)); }
-    const r = await ler(olho, atual.jogo, { x: j.x, y: j.y, w: j.w, h: j.h, ...(cont ? { seMudou: true } : {}) }); if (r.igual) return;
+    const r = await ler(olho, atual.jogo, { x: j.x, y: j.y, w: j.w, h: j.h, ...(cont ? { seMudou: true } : {}), ...(origem === 'sozinho' ? { soComMenu: Date.now() < auto.ate ? 'insiste' : true } : {}) }); if (r.igual) return;
+    if (origem === 'sozinho') { auto.ate = !r.semMenu && r.comMenu ? Date.now() + 60e3 : 0; if (r.semMenu || !r.comMenu) { auto.tela = ''; return; } }
     if (r.preta) { status.tela = 'exclusiva'; mostra({ tipo: 'recado', titulo: 'O jogo está em tela cheia', texto: 'Nas opções de vídeo do jogo, troque o modo para "Tela cheia em janela". Assim eu consigo ver e aparecer por cima.' }); return; } status.tela = 'ok';
     trata(r, cont, origem);
   } catch (e) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não consegui ler agora', texto: e.message }); } finally { lendo = false; }
@@ -34,12 +35,12 @@ function trata(r, cont, origem) {
   const m = eu(); if (r.nivel && r.nivel > 0 && r.nivel <= 100) m.nivel = r.nivel;
   for (const q of r.equipados || []) guardaEquipado(q);
   if (r.foco) {
-    ultimoFoco = Date.now(); const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
+    auto.tela = r.tela || ''; const v = atual.jogo.avaliar(r.foco, ctx()); if (v.salvar) guardaEquipado(r.foco); if (v.posta) { m.postas[v.posta] = 1; E.salva(); } if (r.foco.tipo === 'gema' && r.foco.encaixada && !r.foco.suporte && r.foco.nivel) { m.niveisGemas[r.foco.en] = r.foco.nivel; E.salva(); }
     const q = r.foco.quadro, item = { hora: Date.now(), nome: titulo(r.foco), base: r.foco.base || '', tipo: r.foco.tipo, raridade: r.foco.raridade || '', atributos: (r.foco.atributos || []).map(a => ({ pt: escreveAtributo(a), en: a.en })), dps: r.foco.dpsFisico || 0, nivel: r.foco.nivel || null, v, ms: r.ms, onde: (v.onde || []) };
-    sessao.itens.unshift({ ...item, bruto: limpaItem(r.foco) }); sessao.itens.length = Math.min(sessao.itens.length, 60);
-    return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h } });
+    const sinal = x => x.nome + '|' + x.atributos.map(a => a.pt).join(); sessao.itens = sessao.itens.filter(x => sinal(x) !== sinal(item)); sessao.itens.unshift({ ...item, bruto: limpaItem(r.foco) }); sessao.itens.length = Math.min(sessao.itens.length, 60);
+    return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
   }
-  if (cont || origem === 'direcional') return; if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
+  const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && (!mudou || !/habilidades|passivas/.test(r.tela)))) return; if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
   mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
 }
 const titulo = f => (f.tipo === 'gema' ? f.nome : f.tipo === 'gemaBruta' ? `${f.nome}, nível ${f.nivel}` : f.tipo === 'moeda' ? f.nome + (f.quantidade > 1 ? ` (${f.quantidade})` : '') : f.raridade === 'unico' || !f.base ? f.nome : f.base), escreveAtributo = a => { let i = 0; return a.pt.replace(/#/g, () => { const v = a.valores[i++]; return v == null ? '?' : v.toLocaleString('pt-BR'); }); };
@@ -64,7 +65,7 @@ function encaixa() {
   aviso.setBounds({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }); return janelaJogo && janelaJogo.w ? janelaJogo.w / r.width : 1;
 }
 function mostra(a) {
-  const k = encaixa(); aviso.webContents.send('aviso', { ...a, k, segundos: D().segundos, voz: D().voz ? D().volume : 0, tamanho: D().tamanho, cobre: D().jogo }); if (!aviso.isVisible()) aviso.showInactive(); aviso.setAlwaysOnTop(true, 'screen-saver'); if (painel && painel.isVisible()) manda();
+  const k = encaixa(); aviso.webContents.send('aviso', { ...a, k, segundos: D().segundos, voz: D().voz && !a.calado ? D().volume : 0, tamanho: D().tamanho, cobre: D().jogo }); if (!aviso.isVisible()) aviso.showInactive(); aviso.setAlwaysOnTop(true, 'screen-saver'); if (painel && painel.isVisible()) manda();
 }
 
 // ---------- jogo aberto, registro e controle ----------
@@ -81,7 +82,16 @@ function controle(m) {
   if (m.on !== status.controle) { status.controle = m.on; manda(); } const novos = m.b & ~botaoAntes; botaoAntes = m.b;
   if (painel && painel.isVisible() && painel.isFocused() && !botoes.aprender) { painel.webContents.send('controle', { b: m.b, novos }); return; }
   botoes.muda(m.b);
-  if (D().direcional && atual.jogo.info.leitura.direcional && novos & 15 && Date.now() - ultimoFoco < 25e3 && !lendo) setTimeout(() => olhar('direcional'), 190); // um aperto do direcional, uma leitura
+  sozinho(m.b, novos);
+}
+// Marca sozinho enquanto o jogador anda pelos menus: cada toque dele no controle faz no máximo uma leitura.
+const bits = (...l) => l.reduce((s, x) => s | 1 << x, 0), CRUZ = bits(B.CIMA, B.BAIXO, B.ESQ, B.DIR), ANALOGICO = bits(B.AN_CIMA, B.AN_BAIXO, B.AN_ESQ, B.AN_DIR), ABRE = bits(B.MENU, B.VISAO), NO_MENU = CRUZ | ANALOGICO | ABRE | bits(B.LB, B.RB, B.A, B.B, B.X, B.Y, B.R3), auto = { ate: 0, tela: '', t: null, atraso: 0, cidade: false };
+function sozinho(b, novos) {
+  if (!D().sozinho || !atual.jogo.info.leitura.sozinho || atual.jogo.info.leitura.continua || !status.jogo) return; const mm = D().botaoMenu; if (mm && (b & mm) === mm) { clearTimeout(auto.t); auto.atraso = 0; return; }
+  const menu = Date.now() < auto.ate; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'passivas') quer &= ~(CRUZ | ANALOGICO | bits(B.A, B.X, B.Y));
+  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? 170 : 480; }
+  if (!auto.atraso) return; clearTimeout(auto.t); if (b & (CRUZ | ANALOGICO)) return; // ainda segurando: espera soltar para ler o item em que parou
+  const vai = () => { if (lendo) { auto.t = setTimeout(vai, 40); return; } auto.atraso = 0; olhar('sozinho'); }; auto.t = setTimeout(vai, auto.atraso);
 }
 function teclas() {
   globalShortcut.unregisterAll(); const falhou = []; const reg = (t, f) => { if (!t) return; try { if (!globalShortcut.register(t, f)) falhou.push(t); } catch { falhou.push(t); } }; let ult = 0;
@@ -110,7 +120,7 @@ function abrirPagina(url, js) { // janela escondida, sem sessão do usuário, s�
 const importador = () => require('./importar');
 const ACOES = {
   visao: () => visao(), olhar: () => olhar('painel'), fechar: () => alterna(), sair: () => { app.isQuitting = true; app.quit(); }, copiar: t => { clipboard.writeText(String(t).slice(0, 5000)); return true; },
-  abrir: u => { if (/^https:\/\//.test(u)) shell.openExternal(u); }, ajuste: ({ k, v }) => { const P = { voz: 'boolean', volume: 'number', segundos: 'number', direcional: 'boolean', limite: 'number', tecla: 'string', teclaMenu: 'string', botao: 'number', botaoMenu: 'number', tamanho: 'number', primeira: 'boolean', comecarComJogo: 'boolean' }; if (typeof v !== P[k]) return; D()[k] = v; if (/^tecla/.test(k)) teclas(); if (k === 'comecarComJogo' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, args: ['--quieto'] }); E.salva(); manda(); },
+  abrir: u => { if (/^https:\/\//.test(u)) shell.openExternal(u); }, ajuste: ({ k, v }) => { const P = { voz: 'boolean', volume: 'number', segundos: 'number', sozinho: 'boolean', limite: 'number', tecla: 'string', teclaMenu: 'string', botao: 'number', botaoMenu: 'number', tamanho: 'number', primeira: 'boolean', comecarComJogo: 'boolean' }; if (typeof v !== P[k]) return; D()[k] = v; if (/^tecla/.test(k)) teclas(); if (k === 'comecarComJogo' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, args: ['--quieto'] }); E.salva(); manda(); },
   aprender: k => new Promise(r => { if (!['botao', 'botaoMenu'].includes(k)) return r(null); const t = setTimeout(() => { botoes.aprender = null; r(null); }, 8000); botoes.ouve(m => { clearTimeout(t); D()[k] = m; E.salva(); manda(); r(nomeBotoes(m)); }); }),
   posta: ({ h, s, v }) => { const m = eu(); if (v) m.postas[h + '|' + s] = 1; else delete m.postas[h + '|' + s]; E.salva(); manda(); }, feitas: n => { const m = eu(), t = atual.build && atual.build.passivas ? atual.build.passivas.seq.length : 0; m.feitoAte = Math.max(0, Math.min(t, n | 0)); E.salva(); manda(); },
   usarItem: i => { const it = sessao.itens[i]; if (it && it.bruto.lugar) guardaEquipado(it.bruto); manda(); }, esquecer: () => { eu().equipado = {}; E.salva(); manda(); }, mostrarProximas: () => { alterna(); setTimeout(() => mostra({ tipo: 'passivas', ...proximas() }), 250); },
@@ -126,10 +136,10 @@ const ACOES = {
 };
 ipcMain.handle('acao', async (ev, nome, dado) => { if (ev.senderFrame !== ev.sender.mainFrame || !Object.hasOwn(ACOES, nome)) return { erro: 'ação desconhecida' }; try { return { ok: await ACOES[nome](dado) }; } catch (e) { return { erro: e.message }; } });
 
-let auto; function procuraVersao(pedida) {
+let atualizador; function procuraVersao(pedida) {
   if (!app.isPackaged || process.platform !== 'win32') { if (pedida) { status.atualizacao = 'desenvolvimento'; manda(); } return; }
-  if (!auto) { auto = require('electron-updater').autoUpdater; auto.autoDownload = true; auto.autoInstallOnAppQuit = true; auto.logger = null; const s = (x, v) => { status.atualizacao = x; if (v) status.versaoNova = v; manda(); }; auto.on('checking-for-update', () => s('procurando')); auto.on('update-available', i => s('baixando', i.version)); auto.on('update-not-available', () => s('em dia')); auto.on('update-downloaded', i => { s('pronta', i.version); mostra({ tipo: 'recado', titulo: `Onion ${i.version} pronto`, texto: 'Ele se atualiza sozinho quando você fechar o programa.' }); }); auto.on('error', () => s('sem resposta')); }
-  auto.checkForUpdates().catch(() => {});
+  if (!atualizador) { atualizador = require('electron-updater').autoUpdater; atualizador.autoDownload = true; atualizador.autoInstallOnAppQuit = true; atualizador.logger = null; const s = (x, v) => { status.atualizacao = x; if (v) status.versaoNova = v; manda(); }; atualizador.on('checking-for-update', () => s('procurando')); atualizador.on('update-available', i => s('baixando', i.version)); atualizador.on('update-not-available', () => s('em dia')); atualizador.on('update-downloaded', i => { s('pronta', i.version); mostra({ tipo: 'recado', titulo: `Onion ${i.version} pronto`, texto: 'Ele se atualiza sozinho quando você fechar o programa.' }); }); atualizador.on('error', () => s('sem resposta')); }
+  atualizador.checkForUpdates().catch(() => {});
 }
 const RECEM = { t: null }; function guardaPainel() { painel.hide(); clearTimeout(RECEM.t); RECEM.t = setTimeout(() => { if (painel && !painel.isDestroyed() && !painel.isVisible() && !TESTE) { painel.destroy(); painel = null; } }, 90e3); }
 function abrePainel() {
@@ -145,7 +155,7 @@ function janelas() {
 app.whenReady().then(async () => {
   E = new Estado(app.getPath('userData')); builds = new Builds(app.getPath('userData')); precos = new Precos(path.join(app.getPath('userData'), 'precos-poe2.json'), (u, o) => net.fetch(u, o)); registro = new Registro(); botoes = new Botoes(() => [{ id: 'olhar', mascara: D().botao, segurar: !D().botaoMenu }, { id: 'menu', mascara: D().botaoMenu }], (id, fase) => { if (id === 'menu' || fase === 'segurou') alterna(); else olhar('controle'); });
   olho = new Olho(...exeOlho()); olho.on('pronto', () => { status.olho = 'pronto'; manda(); vigia(); }); olho.on('falha', m => { status.olho = 'falha: ' + m; manda(); }); olho.on('controle', controle);
-  escolhe(); janelas(); olho.liga(); olho.escuta(true); teclas(); registro.on('nivel', subiu); registro.on('lugar', e => { eu().lugar = e.nome; manda(); });
+  escolhe(); janelas(); olho.liga(); olho.escuta(true); teclas(); registro.on('nivel', subiu); registro.on('area', e => { auto.cidade = /town|hideout|refuge|encampment/i.test(e.codigo); }); registro.on('lugar', e => { eu().lugar = e.nome; manda(); });
   try { bandeja = new Tray(nativeImage.createFromPath(path.join(RAIZ, 'recursos', 'onion-logo.png')).resize({ width: 32, height: 32 })); bandeja.setToolTip('Onion'); bandeja.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir o Onion', click: () => alterna('inicio') }, { label: 'Conferir se há versão nova', click: () => procuraVersao(true) }, { type: 'separator' }, { label: 'Sair', click: ACOES.sair }])); bandeja.on('click', () => alterna()); } catch {}
   painel.once('ready-to-show', () => { if (!process.argv.includes('--quieto')) { painel.show(); manda(); } }); setInterval(vigia, 5000); const novidades = () => { precos.atualiza().then(manda); builds.atualiza('poe2', (u, o) => net.fetch(u, o)).then(n => { if (n) { escolhe(); manda(); } }); procuraVersao(); }; setTimeout(novidades, 3000); setInterval(novidades, 60 * 60e3);
   if (TESTE) require(path.join(RAIZ, 'testes', 'roteiro.js'))({ app, painel, aviso, ACOES, olhar, estado: () => ({ sessao, status, D: D(), eu: eu(), atual, visao: visao() }), olho });

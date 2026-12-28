@@ -24,6 +24,16 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Controle de Xbox virtual, só para o teste
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          Invoke-WebRequest https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe -OutFile vigem.exe
+          Start-Process .\vigem.exe -ArgumentList '/exenoui','/qn','/norestart' -Wait; Start-Sleep 3
+          Get-PnpDevice -FriendlyName '*ViGEm*' -ErrorAction SilentlyContinue | Format-Table Status,FriendlyName
+          pip install vgamepad
+          Remove-Item vigem.exe
       - name: Teste de ponta a ponta
         shell: pwsh
         timeout-minutes: 8

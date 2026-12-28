@@ -1,6 +1,6 @@
 ![Onion, uma camada acima do jogo](recursos/onion-banner.png)
 
-O Onion ajuda você a seguir uma build enquanto joga. Pare em cima de um item, aperte um botão do controle e ele responde por cima do jogo: **USA**, **GUARDA**, **GUARDA PARA VENDER** ou **VENDE**, com o motivo e o valor em orbes.
+O Onion ajuda você a seguir uma build enquanto joga. Abra o inventário ou o baú e passe pelos itens com o controle: a resposta aparece sozinha em volta de cada um. **USA**, **GUARDA**, **GUARDA PARA VENDER** ou **VENDE**, com o motivo e o valor em orbes.
 
 Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você.
 
@@ -26,19 +26,25 @@ Também dá para cadastrar **outros jogos** com itens: você diz quais atributos
 
 1. Baixe e abra o instalador. Ele ainda não tem assinatura paga, então o Windows pode avisar: clique em **Mais informações** e em **Executar assim mesmo**.
 2. No jogo, em Opções de vídeo, use o modo **Tela cheia em janela** (o nome pode mudar um pouco).
-3. Escolha o botão. Com paletas (Elite Series 2), ligue uma delas à tecla **F8** no app Acessórios do Xbox. Sem paletas, escolha uma combinação em **Ajustes**.
-4. Passe uma vez pelo que você está usando, para o Onion ter com o que comparar.
+3. Passe uma vez pelo que você está usando, para o Onion ter com o que comparar.
 
-| Aperto | O que acontece |
+Tudo funciona só com o controle:
+
+| No controle | O que acontece |
 | --- | --- |
-| Toque no botão, ou F8 | Olha a tela uma vez e responde |
-| Segurar o botão, ou F9 | Abre e fecha o painel |
+| Abrir um menu e passar pelos itens, com o direcional ou o analógico | O item em que você parou é marcado |
+| Exibir (⧉) + Menu (≡) ao mesmo tempo | Abre o painel do Onion |
+| B, dentro do painel | Volta ao jogo |
+
+Prefere marcar só quando apertar? Troque em **Ajustes**, em **Quando ler a tela**. Também dá para usar F8 (olhar) e F9 (painel).
 
 ![O painel do Onion](recursos/painel.jpg)
 
 ## As regras do jogo
 
-A [política da GGG](https://www.pathofexile.com/developer/docs) permite ler a tela uma vez por aperto manual. Por isso o Onion não fica lendo o Path of Exile 2 o tempo todo. O registro que o jogo escreve (`Client.txt`) é acompanhado para saber o seu nível.
+A [política da GGG](https://www.pathofexile.com/developer/docs) permite ler a tela uma vez por aperto manual. O Onion não lê o Path of Exile 2 em ciclo: com um menu aberto, cada toque seu no controle faz no máximo uma leitura. Durante a luta ele só olha se um menu abriu quando você usa o direcional ou os botões de menu.
+
+A GGG não confirmou se um toque no controle conta como "aperto manual". Se preferir, use a opção **Só no botão**. O registro que o jogo escreve (`Client.txt`) é acompanhado para saber o seu nível.
 
 A GGG não aprova programas de terceiros. O uso é por sua conta.
 

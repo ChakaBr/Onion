@@ -42,7 +42,7 @@ function bruta(it, c, P) {
     const nv = (c.eu.niveisGemas || {}), l = b.habilidades.filter(h => nv[h.en] && nv[h.en] < n).sort((x, y) => nv[x.en] - nv[y.en]);
     const alvo = b.habilidades.find(h => nv[h.en] && nv[h.en] < n) || l[0];
     if (alvo) return v('usa', `Sobe ${alvo.pt} do nível ${nv[alvo.en]} para o ${n}. Comece por ela.`, P({}));
-    return n >= (f.gemaHabilidade || 1) ? v('guarda', Object.keys(nv).length ? 'Suas habilidades da build já estão neste nível ou acima.' : 'Abra Habilidades e aperte o botão do Onion para eu saber o nível das suas gemas.', P({})) : v('vende', 'Nível baixo para as suas habilidades.', P({}));
+    return n >= (f.gemaHabilidade || 1) ? v('guarda', Object.keys(nv).length ? 'Suas habilidades da build já estão neste nível ou acima.' : 'Abra a tela Habilidades uma vez para eu saber o nível das suas gemas.', P({})) : v('vende', 'Nível baixo para as suas habilidades.', P({}));
   }
   if (it.especie === 'reforco') {
     const falta = faltam(c).filter(s => grau(s.pt)[1] <= n); return falta.length ? v('usa', `Dá para gravar ${falta[0].pt}, que falta em ${falta[0].em}.`, P({})) : v('guarda', 'Guarde para as próximas gemas de reforço.', P({}));
@@ -76,15 +76,15 @@ function equipamento(it, c, P, caro) {
   if (!regra) {
     if (it.categoria === 'Charm') { const q = (b.filtro.patuas || []).some(x => c.base(x) === it.base); if (q) return v('guarda', 'Patuá que a build aproveita.', P({})); return vender() || v('naosei', 'O guia não diz qual patuá usar. Escolha pelo efeito.', P({})); }
     if (it.categoria === 'Flask') return vender() || v('naosei', 'Ainda não comparo frascos.', P({}));
-    return vender() || (it.seguro ? v('vende', it.lugar === 'arma' || it.lugar === 'escudo' ? 'A build usa ' + (b.equipamento.arma ? b.equipamento.arma.titulo.toLowerCase() : 'outra arma') + '.' : 'A build não usa este tipo de item.', P({})) : v('naosei', 'Não li o item direito. Aperte de novo.'));
+    return vender() || (it.seguro ? v('vende', it.lugar === 'arma' || it.lugar === 'escudo' ? 'A build usa ' + (b.equipamento.arma ? b.equipamento.arma.titulo.toLowerCase() : 'outra arma') + '.' : 'A build não usa este tipo de item.', P({})) : v('naosei', 'Não li o item direito. Saia e volte ao item.'));
   }
   const [lugar, r] = regra, n = nota(it, r), usados = (eu.equipado || {})[lugar] || [];
   if (it.equipado) return v('usa', 'É o que você está usando. Guardei para comparar com os próximos.', P({ salvar: true, lugar, nota: n.total }));
-  if (r.principal === 'dps_fisico' && !it.dpsFisico) return v('naosei', 'Não li o dano da arma. Aperte de novo.');
+  if (r.principal === 'dps_fisico' && !it.dpsFisico) return v('naosei', 'Não li o dano da arma. Saia e volte ao item.');
   if (lugar === 'joia') { const p = n.partes[0]; if (n.total >= (r.minimo || 20)) return v('guarda', `Serve na árvore: ${p.pt}.`, P({ nota: n.total })); if (p) return v('guarda', `Ajuda um pouco: ${p.pt}. Troque quando achar melhor.`, P({ nota: n.total })); return vender() || v('vende', 'Nada nela ajuda a build.', P({})); }
-  if (it.perdidas > 1 && r.principal !== 'dps_fisico') return v('naosei', 'Não li todos os atributos. Aperte de novo.');
+  if (it.perdidas > 1 && r.principal !== 'dps_fisico') return v('naosei', 'Não li todos os atributos. Saia e volte ao item.');
   if (it.raridade === 'unico' && !preco(c, it)) return v('naosei', 'É um item único e não tenho o preço dele. Segure Y para ver no jogo antes de vender.', P({ nota: n.total }));
-  if (!usados.length) return vender() || v('naosei', `Ainda não sei qual ${r.titulo.toLowerCase()} você usa. Pare em cima do que está equipado e aperte uma vez.`, P({ nota: n.total }));
+  if (!usados.length) return vender() || v('naosei', `Ainda não sei qual ${r.titulo.toLowerCase()} você usa. Passe uma vez pelo que está equipado.`, P({ nota: n.total }));
   const pior = usados.map(u => ({ u, n: nota(u, r).total })).sort((x, y) => x.n - y.n)[0], dif = pior.n ? (n.total / pior.n - 1) * 100 : 100, comparar = { novo: n.total, atual: pior.n, dif, nome: pior.u.nome, unidade: r.principal === 'dps_fisico' ? 'dano físico por segundo' : 'pontos para a build', partes: n.partes.slice(0, 3) };
   const nm = r.principal === 'dps_fisico' ? `${Math.round(n.total)} de dano físico por segundo, contra ${Math.round(pior.n)} da sua.` : dif > 0 ? `Melhor que o seu ${pior.u.nome || r.titulo}: ${n.partes.slice(0, 2).map(p => p.pt).join(' e ')}.` : `O seu ${pior.u.nome || r.titulo} é melhor para a build.`;
   if (dif > 3) { if (it.nivel && eu.nivel && it.nivel > eu.nivel) return v('guarda', `Só no nível ${it.nivel}. ${nm}`, P({ comparar })); if (pior.u.raridade === 'unico' && lugar !== 'arma') return v('guarda', `Mais atributos que o seu ${pior.u.nome}, mas ele é único. Confira o efeito dele antes de trocar.`, P({ comparar })); return v('usa', nm, P({ comparar })); }

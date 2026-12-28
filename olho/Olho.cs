@@ -127,7 +127,7 @@ namespace Onion {
 
     // a mesma foto, só um pedaço, ampliado: não tira outra foto da tela
     static Dictionary<string, object> Reler(Dictionary<string, object> p) {
-      var rel = Stopwatch.StartNew(); if (ultima == null) throw new Exception("nenhuma foto guardada");
+      var rel = Stopwatch.StartNew(); if (ultima == null) throw new Exception("nenhuma foto guardada"); if (motor == null) Prepara(T(p, "idioma") ?? "pt-BR");
       int x = Math.Max(0, (int)N(p, "x", 0)), y = Math.Max(0, (int)N(p, "y", 0)), w = Math.Min(uW - x, (int)N(p, "w", 0)), h = Math.Min(uH - y, (int)N(p, "h", 0));
       if (w < 20 || h < 10) throw new Exception("pedaço pequeno demais");
       var c = new byte[w * h * 4]; for (int j = 0; j < h; j++) Buffer.BlockCopy(ultima, ((y + j) * uW + x) * 4, c, j * w * 4, w * 4);
@@ -138,22 +138,25 @@ namespace Onion {
 
     static Dictionary<string, object> Ler(Dictionary<string, object> p) {
       var rel = Stopwatch.StartNew();
-      Bitmap foto; int ox = 0, oy = 0;
-      var arq = T(p, "arquivo");
-      if (arq != null) {
-        using (var b = new Bitmap(arq)) foto = b.Clone(new Rectangle(0, 0, b.Width, b.Height), PixelFormat.Format32bppArgb);
-      } else {
-        int w = (int)N(p, "w", 0), h = (int)N(p, "h", 0); ox = (int)N(p, "x", 0); oy = (int)N(p, "y", 0);
-        if (w < 200 || h < 200) throw new Exception("janela do jogo pequena demais ou minimizada");
-        foto = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(foto)) g.CopyFromScreen(ox, oy, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
+      int ox = (int)N(p, "x", 0), oy = (int)N(p, "y", 0), W, H; byte[] px; long tFoto;
+      if (T(p, "daFoto") == "True" && ultima != null) { px = ultima; W = uW; H = uH; tFoto = 0; } // lê a foto que já foi tirada
+      else {
+        Bitmap foto; var arq = T(p, "arquivo");
+        if (arq != null) { using (var b = new Bitmap(arq)) foto = b.Clone(new Rectangle(0, 0, b.Width, b.Height), PixelFormat.Format32bppArgb); }
+        else {
+          int w = (int)N(p, "w", 0), h = (int)N(p, "h", 0);
+          if (w < 200 || h < 200) throw new Exception("janela do jogo pequena demais ou minimizada");
+          foto = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+          using (var g = Graphics.FromImage(foto)) g.CopyFromScreen(ox, oy, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
+        }
+        using (foto) {
+          W = foto.Width; H = foto.Height; px = new byte[W * H * 4];
+          var bd = foto.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+          Marshal.Copy(bd.Scan0, px, 0, px.Length); foto.UnlockBits(bd);
+        }
+        ultima = px; uW = W; uH = H; tFoto = rel.ElapsedMilliseconds;
       }
-      using (foto) {
-        long tFoto = rel.ElapsedMilliseconds;
-        int W = foto.Width, H = foto.Height;
-        var px = new byte[W * H * 4];
-        var bd = foto.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-        Marshal.Copy(bd.Scan0, px, 0, px.Length); foto.UnlockBits(bd);
+      {
         // tela preta: o jogo está em tela cheia exclusiva e o Windows não entrega a imagem
         long soma = 0; for (int i = 0; i < px.Length; i += 4 * 997) soma += px[i] + px[i + 1] + px[i + 2];
         bool preta = soma < (px.Length / (4 * 997)) * 3;
@@ -161,11 +164,12 @@ namespace Onion {
         uint marca = 2166136261; for (int i = 0; i < px.Length; i += 4 * 211) { marca = (marca ^ (uint)(px[i + 1] >> 4)) * 16777619; }
         bool igual = marca == marcaAnterior; marcaAnterior = marca;
         if (T(p, "seMudou") == "True" && igual) return new Dictionary<string, object> { { "igual", true }, { "ms", rel.ElapsedMilliseconds } };
+        if (T(p, "soFoto") == "True") return new Dictionary<string, object> { { "foto", true }, { "W", W }, { "H", H }, { "preta", preta }, { "ms", rel.ElapsedMilliseconds } };
         double esc = N(p, "escala", 0);
         if (esc <= 0) esc = Math.Max(1.0, Math.Min(2.0, 2880.0 / W));
         Prepara(T(p, "idioma") ?? "pt-BR");
         var r = Reconhece(px, W, H, esc);
-        var linhas = Linhas(r, px, W, H, esc, 0, 0); ultima = px; uW = W; uH = H;
+        var linhas = Linhas(r, px, W, H, esc, 0, 0);
         return new Dictionary<string, object> { { "linhas", linhas }, { "W", W }, { "H", H }, { "x", ox }, { "y", oy }, { "preta", preta },
           { "idioma", idiomaUsado }, { "msFoto", tFoto }, { "ms", rel.ElapsedMilliseconds } };
       }

@@ -18,7 +18,7 @@ module.exports = def => {
   }
   const nota = it => { const partes = it.atributos.map(a => ({ pt: a.pt, pontos: a.valores[0] * a.peso })).sort((a, b) => b.pontos - a.pontos); return { total: partes.reduce((s, p) => s + p.pontos, 0), partes }; };
   return {
-    info: { id: def.id, nome: def.nome, processo: def.processo || '', titulo: def.titulo || def.nome, leitura: { idioma: def.idioma || 'pt-BR', continua: !!def.continua, direcional: true }, telas: ['itens'], meu: true, aviso: '' }, nota,
+    info: { id: def.id, nome: def.nome, processo: def.processo || '', titulo: def.titulo || def.nome, leitura: { idioma: def.idioma || 'pt-BR', continua: !!def.continua, sozinho: true }, telas: ['itens'], meu: true, aviso: '' }, nota,
     lerTela(r) {
       const ls = linhas(r.linhas), itens = quadros(ls).filter(q => q.linhas.length > 1).map(item).filter(Boolean).sort((a, b) => b.atributos.length - a.atributos.length);
       return { tela: '', W: r.W, H: r.H, linhas: ls.length, foco: itens.find(i => !i.equipado) || itens[0] || null, equipados: itens.filter(i => i.equipado) };
@@ -26,7 +26,7 @@ module.exports = def => {
     avaliar(it, c) {
       if (!it) return v('naosei', 'Nenhum item reconhecido na tela.'); const n = nota(it), us = ((c.eu.equipado || {})[it.lugar]) || [];
       if (it.equipado) return v('usa', 'É o que você está usando. Guardei para comparar.', { salvar: true, lugar: it.lugar, nota: n.total });
-      if (!us.length) return v('naosei', 'Ainda não sei o que você usa' + (it.categoria ? ' em ' + it.categoria : '') + '. Pare em cima do equipado e aperte uma vez.', { nota: n.total, salvarManual: true, lugar: it.lugar });
+      if (!us.length) return v('naosei', 'Ainda não sei o que você usa' + (it.categoria ? ' em ' + it.categoria : '') + '. Passe uma vez pelo equipado.', { nota: n.total, salvarManual: true, lugar: it.lugar });
       const p = us.map(u => ({ u, n: nota(u).total })).sort((a, b) => a.n - b.n)[0], dif = p.n ? (n.total / p.n - 1) * 100 : 100, comparar = { novo: n.total, atual: p.n, dif, nome: p.u.nome, unidade: 'pontos para a build', partes: n.partes.slice(0, 3) };
       if (dif > 3) return v('usa', `Melhor que o seu: ${n.partes.slice(0, 2).map(x => x.pt).join(' e ')}.`, { comparar });
       if (dif > -5) return v('guarda', 'Quase igual ao seu.', { comparar }); return v('vende', `O seu é melhor (${n1(p.n)} contra ${n1(n.total)} pontos).`, { comparar });
