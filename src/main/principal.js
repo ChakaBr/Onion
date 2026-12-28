@@ -98,7 +98,7 @@ function acompanhaJogo(j) {
 }
 async function vigia() { const j = await olho.pede({ cmd: 'janela', ...proc() }, 4000); if (!j.erro) acompanhaJogo(j); }
 function subiu(e) {
-  const m = eu(); if (m.personagem && e.quem !== m.personagem) return; const novo = !e.passado && e.nivel > (m.nivel || 0); m.personagem = e.quem; m.nivel = e.nivel; E.salva(); if (novo && atual.build && atual.build.passivas) mostra({ tipo: 'passivas', subiu: e.nivel, ...proximas() }); manda();
+  const m = eu(); if (m.personagem && e.quem !== m.personagem) return; m.personagem = e.quem; m.nivel = e.nivel; E.salva(); manda(); // o próximo ponto só aparece quando o jogador entra no menu Passivas
 }
 // hora de trocar: peças em uso que ficaram fracas para o nível. A arma vem primeiro, porque é ela que dá o dano
 const PECA = { arma: 'Arma', anel: 'Anel', amuleto: 'Amuleto', cinto: 'Cinto', botas: 'Botas', luvas: 'Luvas', elmo: 'Elmo', peitoral: 'Peitoral', escudo: 'Escudo', frasco: 'Frasco', patua: 'Patuá', aljava: 'Aljava', foco: 'Foco' }, ESPERA_TROCA = 4;

@@ -32,7 +32,7 @@ onion.aviso(async a => {
     seg = Math.max(seg, 20); const c = h('div', 'quadro'); Object.assign(c.style, { left: '1.6vw', bottom: '7vh', width: '31vw' }); const g = a.grupos[0];
     if (!g) c.append(h('h2', '', a.total ? 'Sequência completa' : 'Esta build não trouxe a árvore'));
     else {
-      await Mapa.carrega(); const ns = g.map(p => p.n), lista = ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns.at(-1) : String(ns[0]); c.append(h('h2', '', a.subiu ? `Nível ${a.subiu}: ponha ${ns.length > 1 ? 'as bolinhas' : 'a bolinha'} ${lista}` : `Próximo ponto: ${lista}`));
+      await Mapa.carrega(); const ns = g.map(p => p.n), lista = ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns.at(-1) : String(ns[0]); c.append(h('h2', '', `Próximo ponto: ${lista}`));
       const b = h('div', 'bolas'); for (const p of g) { const d = Mapa.descreve(p), l = h('div', 'bola'), i = h('i', '', p.n); i.style.setProperty('--b', d.cor); const x = h('div', '', d.texto); x.append(h('small', '', d.conj + (p.livro ? ', com ponto de livro' : ''))); l.append(i, x); b.append(l); }
       const m = h('div', 'mapas'), perto = h('canvas'), toda = h('canvas'), f1 = h('figure'), f2 = h('figure'); f1.append(perto, h('figcaption', '', 'De perto')); f2.append(toda, h('figcaption', '', 'Na árvore inteira')); m.append(f1, f2); c.append(b, m); palco.append(c); const V = (await onion.acao('visao')).ok; Mapa.par(perto, toda, { build: V.build, feitoAte: a.feito, alvo: ns }, V.mapa || {}); fala('Próximo ponto: ' + lista, a.voz);
     } if (!g) palco.append(c);
