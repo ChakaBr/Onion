@@ -1,0 +1,189 @@
+
+== h-amplificada-2 1456x819 514 ms pt-BR
+   577,351 REA AMPLIFICADA I  [156,214,206]
+   567,368 Reforço  [130,155,151]
+   561,392 Área  [201,202,199]
+   562,413 CATEGORIA: ÁREA DE EFEITO AUMENTADA  [216,217,211]
+   563,436 MULTIPLICADOR DE CUSTO: 130%  [142,170,166]
+   justa x2: ÁREA AMPLIFICADA I (4 ms)
+   justa x3: ÁREA AMPLIFICADA I (6 ms)
+   justa x4: ÁREA AMPLIFICADA I (11 ms)
+   justa x6: ÁREA AMPLIFICADA I (15 ms)
+   folga x2: REA AMPLIFICADA I / Reforco (7 ms)
+   folga x3: ÁREA AMPLIFICADA I / Reforco (11 ms)
+   folga x4: ÁREA AMPLIFICADA I / Reforco (19 ms)
+   folga x6: ÁREA AMPLIFICADA I / Reforco (29 ms)
+   alta x2: REA AMPLIFICADA I / Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (13 ms)
+   alta x3: REA AMPLIFICADA I / Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (21 ms)
+   alta x4: ÁREA AMPLIFICADA I / Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (38 ms)
+   alta x6: ÁREA AMPLIFICADA I / : Reforço / \ / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (64 ms)
+   curta x2: ÁREA AMPLIFICADA I (3 ms)
+   curta x3: ÁREA AMPLIFICADA I (5 ms)
+   curta x4: ÁREA AMPLIFICADA I (8 ms)
+   curta x6: ÁREA AMPLIFICADA I (12 ms)
+
+== h-amplificada-2-g 2560x1440 1138 ms pt-BR
+   566,349 ÁREA AMPLIFICADA I  [160,214,207]
+   568,368 Reforço  [131,154,151]
+   561,392 Área  [208,208,205]
+   562,413 CATEGORIA: ÁREA DE EFEITO AUMENTADA  [216,217,211]
+   562,436 MULTIPLICADOR DE CUSTO: 130%  [147,173,169]
+   562,457 REQUISITOS DO REFORÇO: +5 INT (20)  [178,178,176]
+   justa x2: ÁREA AMPLIFICADA I (6 ms)
+   justa x3: ÁREA AMPLIFICADA I (9 ms)
+   justa x4: ÁREA AMPLIFICADA I (11 ms)
+   justa x6: ÁREA AMPLIFICADA I (21 ms)
+   folga x2: ÁREA AMPLIFICADA I / Reforco (8 ms)
+   folga x3: ÁREA AMPLIFICADA I / Reforco (13 ms)
+   folga x4: ÁREA AMPLIFICADA I / Reforco (22 ms)
+   folga x6: ÁREA AMPLIFICADA I / Reforco (45 ms)
+   alta x2: ÁREA AMPLIFICADA I / Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (16 ms)
+   alta x3: ÁREA AMPLIFICADA I / V' Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (28 ms)
+   alta x4: ÁREA AMPLIFICADA I / Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (42 ms)
+   alta x6: 4. ÁREA AMPLIFICADA I / ú : Reforço / Área / CATEGORIA: ÁREA DE EFEITO AUMENTADA (81 ms)
+   curta x2: ÁREA AMPLIFICADA I (4 ms)
+   curta x3: ÁREA AMPLIFICADA I (7 ms)
+   curta x4: ÁREA AMPLIFICADA I (11 ms)
+   curta x6: ÁREA AMPLIFICADA I (16 ms)
+
+== h-ataques-rapidos 1456x819 468 ms pt-BR
+   568,400 Reforço  [131,155,152]
+   561,425 Ataque  [218,219,216]
+   562,447 CATEGORIA: ATAQUES RÁPIDOS  [138,166,161]
+   563,468 REQUISITOS DO REFORÇO: +5 DES (60)  [177,177,175]
+   justa x2: ATAQUES RÁPIDOS I (3 ms)
+   justa x3: ATAQUES RÁPIDOS I (5 ms)
+   justa x4: ATAQUES RÁPIDOS I (7 ms)
+   justa x6: ATAQUES RÁPIDOS I (20 ms)
+   folga x2: ATAQUES RÁPIDOS I / Reforço (6 ms)
+   folga x3: ATAQUES RÁPIDOS I / Reforço (8 ms)
+   folga x4: ATAQUES RÁPIDOS I / Reforço (14 ms)
+   folga x6: Reforço (36 ms)
+   alta x2: ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (11 ms)
+   alta x3: ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (17 ms)
+   alta x4: ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (28 ms)
+   alta x6: 'i ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (53 ms)
+   curta x2: ATAQUES RÁPIDOS I (2 ms)
+   curta x3: ATAQUES RÁPIDOS I (4 ms)
+   curta x4: ATAQUES RÁPIDOS I (7 ms)
+   curta x6: ATAQUES RÁPIDOS I (11 ms)
+
+== h-ataques-rapidos-g 2560x1440 1131 ms pt-BR
+   551,382 • ATAQUES RÁPIDOS I  [158,210,203]
+   568,400 Reforço  [131,154,151]
+   561,425 Ataque  [210,211,208]
+   562,446 CATEGORIA: ATAQUES RÁPIDOS  [141,167,163]
+   562,469 REQUISITOS DO REFORÇO: +5 DES (60)  [177,177,175]
+   justa x2: ATAQUES RÁPIDOS I (6 ms)
+   justa x3: ATAQUES RÁPIDOS I (6 ms)
+   justa x4: ATAQUES RÁPIDOS I (10 ms)
+   justa x6: ATAQUES RÁPIDOS I (27 ms)
+   folga x2: ATAQUES RÁPIDOS I / Reforço (6 ms)
+   folga x3: ATAQUES RÁPIDOS I / Reforço (13 ms)
+   folga x4: ATAQUES RÁPIDOS I / Reforço (19 ms)
+   folga x6: ATAQUES RÁPIDOS I / Reforço (34 ms)
+   alta x2: ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (15 ms)
+   alta x3: ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (25 ms)
+   alta x4: ATAQUES RÁPIDOS I / k" Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (39 ms)
+   alta x6: 1 / ATAQUES RÁPIDOS I / Reforço / Ataque / CATEGORIA: ATAQUES RÁPIDOS (74 ms)
+   curta x2: ATAQUES RÁPIDOS I (3 ms)
+   curta x3: ATAQUES RÁPIDOS I (5 ms)
+   curta x4: ATAQUES RÁPIDOS I (8 ms)
+   curta x6: ATAQUES RÁPIDOS I (20 ms)
+
+== h-brutalidade-espeto 1456x819 444 ms pt-BR
+   568,294 BRUTALIDADE II  [157,209,203]
+   568,311 Reforço  [135,160,157]
+   562,336 Física  [204,204,202]
+   562,359 CATECORIA: BRUTALIDADE  [212,213,210]
+   563,378 MULTIPLICADOR DE CUSTO: 120%  [137,166,161]
+   563,399 REQUISITOS DO REFORÇO: +5 FOR (60)  [178,178,176]
+   justa x2: BRUTALIDADE II (26 ms)
+   justa x3: BRUTALIDADE II (4 ms)
+   justa x4: II (9 ms)
+   justa x6: BRUTALIDADE II (13 ms)
+   folga x2: 1. / BRUTALIDADE II / Reforco (6 ms)
+   folga x3: BRUTALIDADE II / Reforco (9 ms)
+   folga x4: BRUTALIDADE II / Reforco (13 ms)
+   folga x6: BRUTALIDADE II / Q" Reforco (26 ms)
+   alta x2: BRUTALIDADE II / Reforço / Física / CATEGORIA: BRUTALIDADE (10 ms)
+   alta x3: BRUTALIDADE II / Reforço / Física / CATEGORIA: BRUTALIDADE (19 ms)
+   alta x4: BRUTALIDADE II / Q: Reforço / Física / CATEGORIA: BRUTALIDADE (26 ms)
+   alta x6: BRUTALIDADE II / S: Reforço / Física / CATEGORIA: BRUTALIDADE (51 ms)
+   curta x2: BRUTALIDADE II (2 ms)
+   curta x3: BRUTALIDADE II (4 ms)
+   curta x4: BRUTALIDADE II (7 ms)
+   curta x6: BRUTALIDADE II (13 ms)
+
+== h-brutalidade-espeto-g 2560x1440 1138 ms pt-BR
+   568,294 BRUTALIDADE II  [160,212,205]
+   568,311 Reforço  [136,159,156]
+   562,336 Física  [209,209,207]
+   562,359 CATEGORIA: BRUTALIDADE  [214,214,211]
+   562,378 MULTIPLICADOR DE CUSTO: 12096  [144,172,167]
+   562,399 REQUISITOS DO REFORÇO: +5 FOR (60)  [177,177,175]
+   justa x2: BRUTALIDADE II (6 ms)
+   justa x3: BRUTALIDADE II (9 ms)
+   justa x4: RQUTALIDADE II (13 ms)
+   justa x6: BRUTALIDADE II (19 ms)
+   folga x2: BRUTALIDADE II / Refor o (7 ms)
+   folga x3: I / BRUTALIDADE II (15 ms)
+   folga x4: BRUTALIDADE II / Reforco (17 ms)
+   folga x6: BRUTALIDADE II / Reforco (35 ms)
+   alta x2: BRUTALIDADE II / Reforço / Física / CATEGORIA: BRUTALIDAD (14 ms)
+   alta x3: BRUTALIDADE II / Reforço / Física / CATEGORIA: BRUTALIDADE (23 ms)
+   alta x4: BRUTALIDADE II / Reforço / Física / CATEGORIA: BRUTALIDADE (40 ms)
+   alta x6: BRUTALIDADE II / Reforço / Física / CATEGORIA: BRUTALIDADE (69 ms)
+   curta x2: BRUTALIDADE II (3 ms)
+   curta x3: BRUTALIDADE II (4 ms)
+   curta x4: BRUTALIDADE II (6 ms)
+   curta x6: BRUTALIDADE II (12 ms)
+
+== h-1143 1456x819 441 ms pt-BR
+   1071,49 ENGAJAR  [152,210,201]
+   1070,66 Ataque  [126,151,147]
+   1030,89 Espada. Corpo a Corpo Golpe Área Retorno  [213,214,208]
+   1030,112 NíVEL: 10  [137,167,161]
+   1029,133 CUSTO: 29 DE MANA  [135,163,158]
+   1030,152 DANO DE ATAQUE: 115%  [140,170,165]
+   justa x2: ENGAJAR (4 ms)
+   justa x3: ENGAJAR (6 ms)
+   justa x4: ENGAJAR (6 ms)
+   justa x6: ENGAJAR / 'l, (15 ms)
+   folga x2: -— ENGAJAR / Ataque (5 ms)
+   folga x3: ENGAJAR / Ataque (8 ms)
+   folga x4: ENGAJAR (17 ms)
+   folga x6: — ' ENGAJAR / Ataque (36 ms)
+   alta x2: ENGAJAR / Ataque / Espada. Corpo a Corpo Golpe Área Retorno / NíVEL: 10 (15 ms)
+   alta x3: Ataque / Golpe. Área, Retorno / Espada. / NíVEL: 10 (20 ms)
+   alta x4: ENGAJAR / Ataque / Golpe, Área, Retorno / Espada. / NÍVEL: 10 (31 ms)
+   alta x6: ENGAJAR / Ataque / Espada. Corpo a Corpo. gg!pg, Área, Retorno / NíVEL: 10 (60 ms)
+   curta x2: ENGAJAR (2 ms)
+   curta x3: ENGAJAR (3 ms)
+   curta x4: ENGAJAR (5 ms)
+   curta x6: ENGAJAR (13 ms)
+
+== h-1143-g 2560x1440 1168 ms pt-BR
+   1072,49 ENGAJAR  [156,211,203]
+   1070,67 Ataqug  [134,158,154]
+   1197,89 Área' Retorno  [208,208,202]
+   1030,90 Espada•  [205,206,201]
+   1030,113 NíVEL: 10  [140,169,164]
+   1029,133 CUSTO: 29 DE MANA  [139,163,159]
+   1031,152 DANO DE ATAQUE: 115%  [144,173,168]
+   justa x2: ENGAJAR (4 ms)
+   justa x3: ENGAJAR (10 ms)
+   justa x4: ENGAJAR (14 ms)
+   justa x6: ENGAJAR (23 ms)
+   folga x2: ENGAJAR / Ataque (9 ms)
+   folga x3: ENGAJAR / Ataque (13 ms)
+   folga x4: ENGAJAR / - / " / : / Ataaue (27 ms)
+   folga x6: ENGAJAR / Ataque (37 ms)
+   alta x2: ENGAJAR / Ataqug / Golpe &ga, Retorno / Espada• / NíVEt: 10 (19 ms)
+   alta x3: 6 / ENGAJAR / Ataque / Golpe, Área, Retorno / NíVEL: 10 (30 ms)
+   alta x4: ENGAJAR / Ataque / Espada, Corpo a Corpo. gglpg, Área, Retorno / NíVEL: 10 (46 ms)
+   alta x6: ENGAJAR / Ataque / Espada, Corpo a Corpo. Golpe, Área, Retorno / NíVEL: 10 (85 ms)
+   curta x2: ENGAJAR (4 ms)
+   curta x3: ENGAJAR (5 ms)
+   curta x4: ENGAJAR (7 ms)
+   curta x6: ENGAJAR (17 ms)
