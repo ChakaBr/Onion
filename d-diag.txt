@@ -1,0 +1,188 @@
+
+== h-amplificada-2 1456x819 513 ms en-US
+   577,351 REA AMPLIFICADA I  [156,214,206]
+   567,368 8gforqo  [130,155,151]
+   561,392 Årea  [201,202,199]
+   562,413 CATEGORIA: ÅREA DE EFEITO AUMENTADA  [216,217,211]
+   563,436 MULTIPLICADOR DE CUSTO: 130%  [142,170,166]
+   justa x2: ÅREA AMPLIFICADA I (4 ms)
+   justa x3: ÅREA AMPLIFICADA I (8 ms)
+   justa x4: ÅREA AMPLIFICADA I (11 ms)
+   justa x6: AREA AMPLIFICADA I (15 ms)
+   folga x2: REA AMPLIFICADA I / Reforco (6 ms)
+   folga x3: ÅREA AMPLIFICADA I / Reforco (11 ms)
+   folga x4: ÅREA AMPLIFICADA I / Reforco (19 ms)
+   folga x6: ÅREA AMPLIFICADA I / Reforco (28 ms)
+   alta x2: REA AMPLIFICADA I / Reforqo / Årea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (13 ms)
+   alta x3: REA AMPLIFICADA I / Reforgo / Årea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (21 ms)
+   alta x4: ÅREA AMPLIFICADA I / Reforw / Årea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (39 ms)
+   alta x6: ÅREA AMPLIFICADA I / V: Reforqo / Årea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (64 ms)
+   curta x2: ÅREA AMPLIFICADA I (3 ms)
+   curta x3: ÅREA AMPLIFICADA I (5 ms)
+   curta x4: ÅREA AMPLIFICADA I (7 ms)
+   curta x6: ÅREA AMPLIFICADA I (13 ms)
+
+== h-amplificada-2-g 2560x1440 1138 ms en-US
+   566,349 ÅREA AMPLIFICADA I  [160,214,207]
+   568,368 Reforqo  [131,154,151]
+   561,392 Årea  [208,208,205]
+   562,413 CATEGORIA: ÅREA DE EFEITO AUMENTADA  [216,217,211]
+   562,436 MULTIPLICADOR DE CUSTO: 13096  [147,173,169]
+   562,457 REQUISITOS DO REFORGO: +5 INT (20)  [178,178,176]
+   justa x2: ÅREA AMPLIFICADA I (5 ms)
+   justa x3: ÅREA AMPLIFICADA I (9 ms)
+   justa x4: ÅREA AMPLIFICADA I (11 ms)
+   justa x6: AREA AMPLIFICADA I (20 ms)
+   folga x2: ÅREA AMPLIFICADA I / Reforco (7 ms)
+   folga x3: ÅREA AMPLIFICADA I / Reforco (13 ms)
+   folga x4: ÅREA AMPLIFICADA I / Reforco (24 ms)
+   folga x6: ÅREA AMPLIFICADA I / Reforco (51 ms)
+   alta x2: ÅREA AMPLIFICADA I / Reforgo / Ärea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (15 ms)
+   alta x3: ÅREA AMPLIFICADA I / Reforqo / Årea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (28 ms)
+   alta x4: ÅREA AMPLIFICADA I / q "l Reforqo / Ärea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (42 ms)
+   alta x6: V. AREA AMPLIFICADA I / K : Reforqo / Ärea / CATEGORIA: ÅREA DE EFEITO AUMENTADA (80 ms)
+   curta x2: AREA AMPLIFICADA I (4 ms)
+   curta x3: ÅREA AMPLIFICADA I (6 ms)
+   curta x4: ÅREA AMPLIFICADA I (10 ms)
+   curta x6: ÅREA AMPLIFICADA I (15 ms)
+
+== h-ataques-rapidos 1456x819 459 ms en-US
+   568,400 Reforqo  [131,155,152]
+   561,425 Ataque  [218,219,216]
+   562,447 CATEGORIA: ATAQUES RÅPIDOS  [138,166,161]
+   563,468 REQUISITOS DO REFORGO: +5 DES (60)  [177,177,175]
+   justa x2: ATAQUES RÅPIDOS I (3 ms)
+   justa x3: ATAQUES RÅPIDOS I (4 ms)
+   justa x4: ATAQUES RÅPIDOS I (7 ms)
+   justa x6: ATAQUES RÅPIDOS I (19 ms)
+   folga x2: ATAQUES RÅPIDOS I / Reforqo (12 ms)
+   folga x3: ATAQUES RÅPIDOS I / Reforqo (8 ms)
+   folga x4: ATAQUES RÅPIDOS I / Reforqo (14 ms)
+   folga x6: Reforqo (36 ms)
+   alta x2: ATAQUES RÅPIDOS I / Reforso / Ataque / CATEGORIA: ATAQUES RÅPIDOS (11 ms)
+   alta x3: ATAQUES RÅPIDOS I / Reforco / Ataque / CATECORIA: ATAQUES RÅPIDOS (17 ms)
+   alta x4: ATAQUES RÅPIDOS I / V" Reforqo / Ataque / CATEGORIA: ATAQUES RÅPIDOS (27 ms)
+   alta x6: •i ATAQUES RÅPIDOS I / Reforqo / Ataque / $0 / CATEGORIA: ATAQUES RÅPIDOS (53 ms)
+   curta x2: ATAQUES RÅPIDOS I (2 ms)
+   curta x3: ATAQUES RÅPIDOS I (4 ms)
+   curta x4: ATAQUES RÅPIDOS I (7 ms)
+   curta x6: ATAQUES RÅPIDOS I (10 ms)
+
+== h-ataques-rapidos-g 2560x1440 1119 ms en-US
+   551,382 • ATAQUES RÅPIDOS I  [158,210,203]
+   568,400 Reforqo  [131,154,151]
+   561,425 Ataque  [210,211,208]
+   562,446 CATEGORIA: ATAQUES RÅPIDOS  [141,167,163]
+   562,469 REQUISITOS DO REFORGO: +5 DES (60)  [177,177,175]
+   justa x2: ATAQUES RÅPIDOS I (6 ms)
+   justa x3: ATAQUES RÅPIDOS I (6 ms)
+   justa x4: ATAQUES RÅPIDOS I (10 ms)
+   justa x6: ATAQUES RÅPIDOS I (26 ms)
+   folga x2: ATAQUES RÅPIDOS I / Reforqo (8 ms)
+   folga x3: 1 / ATAQUES RÅPIDOS I / Reforqo (12 ms)
+   folga x4: ATAQUES RÅPIDOS I / Reforqo (19 ms)
+   folga x6: ATAQUES RÅPIDOS I / Reforqo (34 ms)
+   alta x2: ATAQUES RÅPIDOS I / Reforqo / Ataque / CATEGORIA: ATAQUES RÅPIDOS (15 ms)
+   alta x3: ATAQUES RÅPIDOS I / Reforqo / Ataque / CATEGORIA: ATAQUES RÅPIDOS (26 ms)
+   alta x4: ATAQUES RÅPIDOS I / V'l Reforqo / Ataque / CATEGORIA: ATAQUES RÅPIDOS (39 ms)
+   alta x6: 1 / ATAQUES RÅPIDOS I / Reforgo / Ataque / CATEGORIA: ATAQUES RÅPIDOS (73 ms)
+   curta x2: ATAQUES RÅPIDOS I (3 ms)
+   curta x3: ATAQUES RÅPIDOS I (4 ms)
+   curta x4: ATAQUES RÅPIDOS I (7 ms)
+   curta x6: ATAQUES RÅPIDOS I (19 ms)
+
+== h-brutalidade-espeto 1456x819 438 ms en-US
+   568,294 BRUTALIDADE II  [157,209,203]
+   568,311 Reforgo  [135,160,157]
+   562,336 Fisica  [204,204,202]
+   562,359 CATECORIA: BRUTALIDADE  [212,213,210]
+   563,399 REQUISITOS DO REFORGO: +5 FOR (60)  [178,178,176]
+   justa x2: BRUTALIDADE II (3 ms)
+   justa x3: BRUTALIDADE II (23 ms)
+   justa x4: QtlTAUDADE II (10 ms)
+   justa x6: BRUTALIDADE II (13 ms)
+   folga x2: BRUTALIDADE II / Reforco (6 ms)
+   folga x3: BRUTALIDADE II / Reforco (9 ms)
+   folga x4: BRUTALIDADE II / Reforco (13 ms)
+   folga x6: BRUTALIDADE II / Reforco (25 ms)
+   alta x2: BRUTALIDADE II / Reforgo / Fisica / CATECORIA: BRUTALIDADE (10 ms)
+   alta x3: BRUTALIDADE II / Reforco / Ffsica / CATECORIA: BRUTALIDADE (18 ms)
+   alta x4: BRUTALIDADE II / Reforqo / Ffsica / CATECORIA: BRUTALIDADE (25 ms)
+   alta x6: •t BRUTALIDADE II / Reforco / Ffsica / CATECORIA: BRUTALIDADE (50 ms)
+   curta x2: BRUTALIDADE II (2 ms)
+   curta x3: BRUTALIDADE II (4 ms)
+   curta x4: BRUTALIDADE II (7 ms)
+   curta x6: BRUTALIDADE II (13 ms)
+
+== h-brutalidade-espeto-g 2560x1440 1112 ms en-US
+   551,293 •i BRUTALIDADE II  [160,212,205]
+   568,311 Reforqo  [136,159,156]
+   562,336 Fisica  [209,209,207]
+   562,359 CATECORIA: BRUTALIDADE  [214,214,211]
+   562,378 MULTIPLICADOR DE CUSTO: 120%  [144,172,167]
+   562,399 REQUISITOS DO REFORCO: +5 FOR (60)  [177,177,175]
+   justa x2: BRUTALIDADE II (5 ms)
+   justa x3: BRUTALIDADE II (8 ms)
+   justa x4: RQUTALIDADE II (12 ms)
+   justa x6: BRUTALIDADE II (17 ms)
+   folga x2: BRUTALIDADE II / Refor o (7 ms)
+   folga x3: •i BRUTALIDADE II (15 ms)
+   folga x4: •t BRUTALIDADE II / Reforco (17 ms)
+   folga x6: BRUTALIDADE II / Reforco (34 ms)
+   alta x2: BRUTALIDADE II / Reforqo / Fisica / CATECORIA: BRUTALIDAD (14 ms)
+   alta x3: •i BRUTALIDADE II / Reforqo / Fisica / CATECORIA: BRUTALIDADE (24 ms)
+   alta x4: •t BRUTALIDADE II / Reforco / Ffsica / CATECORIA: BRUTALIDADE (36 ms)
+   alta x6: BRUTALIDADE II / Reforqo / Fisica / CATEGORIA: BRUTALIDADE (77 ms)
+   curta x2: BRUTALIDADE II (3 ms)
+   curta x3: BRUTALIDADE II (4 ms)
+   curta x4: BRUTALIDADE II (6 ms)
+   curta x6: BRUTALIDADE II (12 ms)
+
+== h-1143 1456x819 437 ms en-US
+   1071,49 ENGAJAR  [152,210,201]
+   1070,66 Ataque  [126,151,147]
+   1030,89 Espada. Corpo a Corpo Golpe Årea Retorno  [213,214,208]
+   1030,112 NfVEL: 10  [137,167,161]
+   1029,133 CUSTO: 29 DE MANA  [135,163,158]
+   1030,152 DANO DE ATAQUE: 115%  [140,170,165]
+   justa x2: ENGAJAR (3 ms)
+   justa x3: ENGAJAR (6 ms)
+   justa x4: ENGAJAR (8 ms)
+   justa x6: ENGAJAR (14 ms)
+   folga x2: ENGAJAR / Ataque (5 ms)
+   folga x3: ENGAJAR / Ataque (8 ms)
+   folga x4: ENGAJAR (16 ms)
+   folga x6: ENGAJAR / Ataque (35 ms)
+   alta x2: ENGAJAR / Ataque / Espada. Corpo a Corpo Golpe Årea Retorno / NfVEL: 10 (12 ms)
+   alta x3: Ataque / Golpe. Årea. Retorno / Espada. / NfVEL: 10 (20 ms)
+   alta x4: ENGAJAR / Ataque / Golpe, Årea. Retorno / Espada. / NfVEt: 10 (31 ms)
+   alta x6: ENGAJAR / Ataque / Espada. Corpo a Corpo. gg!pg, Årca. Retorno / NfVEL: 10 (58 ms)
+   curta x2: ENGAJAR (2 ms)
+   curta x3: ENGAJAR (3 ms)
+   curta x4: ENGAJAR (5 ms)
+   curta x6: ENGAJAR (12 ms)
+
+== h-1143-g 2560x1440 1105 ms en-US
+   1072,49 ENGAJAR  [156,211,203]
+   1070,67 Ataqyg  [134,158,154]
+   1030,90 Espada•  [205,206,201]
+   1229,92 Retorno  [208,208,202]
+   1030,113 NfVEL: 10  [140,169,164]
+   1029,133 CUSTO: 29 DE MANA  [139,163,159]
+   1031,152 DANO DE ATAQUE: 115%  [144,173,168]
+   justa x2: ENGAJAR (4 ms)
+   justa x3: ENGAJAR (8 ms)
+   justa x4: ENGAJAR (12 ms)
+   justa x6: ENCAJAR (19 ms)
+   folga x2: ENGAJAR / Ataaue (8 ms)
+   folga x3: ENGAJAR / Ataque (11 ms)
+   folga x4: ENGAJAR / " u: / Ataaue (24 ms)
+   folga x6: ENCAJAR / Ataque (33 ms)
+   alta x2: ENGAJAR / Ataqug / Espada• / Golpe / Retorno / NfVEL: 10 (17 ms)
+   alta x3: 6 / ENGAJAR / Ataque / Golpe. Årea. Retorno / NfVEL: 10 (27 ms)
+   alta x4: ENGAJAR / Ataque / Espada. Corpo a Corpo. gg!pg, Årea, Retorno / NfVEL: 10 (42 ms)
+   alta x6: ENGAJAR / Ataque / Espada. Corpo a Corpo. Golpe, Årea, Retorno / NfVEL: 10 (83 ms)
+   curta x2: ENGAJAR (4 ms)
+   curta x3: ENGAJAR (5 ms)
+   curta x4: ENGAJAR (6 ms)
+   curta x6: ENGAJAR (15 ms)
