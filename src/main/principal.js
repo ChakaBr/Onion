@@ -24,7 +24,7 @@ async function olhar(origem) {
     if (!j.frente && !TESTE) return; // nunca lê outra janela que não seja o jogo
     if (j.minimizada || j.w < 300) return; janelaJogo = j; if (!cont && aviso.isVisible()) { aviso.webContents.send('limpa'); await new Promise(r => setTimeout(r, 45)); }
     const r = await ler(olho, atual.jogo, { x: j.x, y: j.y, w: j.w, h: j.h, ...(cont ? { seMudou: true } : {}), ...(origem === 'sozinho' ? { soComMenu: Date.now() < auto.ate ? 'insiste' : true } : {}) }); if (r.igual) return;
-    if (origem === 'sozinho') { auto.ate = !r.semMenu && r.comMenu ? Date.now() + 60e3 : 0; if (r.semMenu || !r.comMenu) { auto.tela = ''; return; } }
+    if (origem === 'sozinho') { auto.ate = !r.semMenu && r.comMenu ? Date.now() + (r.tela === 'passivas' ? 15 * 60e3 : 60e3) : 0; /* na árvore se fica muito tempo */ if (r.semMenu || !r.comMenu) { auto.tela = ''; return; } }
     if (r.preta) { status.tela = 'exclusiva'; mostra({ tipo: 'recado', titulo: 'O jogo está em tela cheia', texto: 'Nas opções de vídeo do jogo, troque o modo para "Tela cheia em janela". Assim eu consigo ver e aparecer por cima.' }); return; } status.tela = 'ok';
     trata(r, cont, origem);
   } catch (e) { if (!cont) mostra({ tipo: 'recado', titulo: 'Não consegui ler agora', texto: e.message }); } finally { lendo = false; }
@@ -50,7 +50,7 @@ function trata(r, cont, origem) {
     const q = r.foco.quadro, item = anota(r.foco, v, r.ms);
     return mostra({ tipo: 'item', item, quadro: { x: q.x, y: q.y, w: q.w, h: q.h }, calado: origem === 'sozinho' && v.veredito === 'naosei' });
   }
-  const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && (!mudou || !/habilidades|passivas/.test(r.tela)))) return; if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
+  const mudou = auto.tela !== (r.tela || ''); auto.tela = r.tela || ''; if (cont || (origem === 'sozinho' && r.tela !== 'passivas' && (!mudou || r.tela !== 'habilidades'))) return; /* a árvore mostra o próximo ponto toda vez que é aberta */ if (r.tela === 'habilidades') return confereHabilidades(r); if (r.tela === 'passivas') return mostra({ tipo: 'passivas', ...proximas() });
   mostra({ tipo: 'recado', titulo: 'Nenhum item na tela', texto: 'Pare em cima de um item, ou abra Habilidades ou Passivas, e aperte de novo.' });
 }
 // vários quadros abertos: cada um recebe a sua resposta, e o melhor para a build ganha destaque
@@ -118,9 +118,9 @@ function controle(m) {
 const bits = (...l) => l.reduce((s, x) => s | 1 << x, 0), CRUZ = bits(B.CIMA, B.BAIXO, B.ESQ, B.DIR), ANALOGICO = bits(B.AN_CIMA, B.AN_BAIXO, B.AN_ESQ, B.AN_DIR), ABRE = bits(B.MENU, B.VISAO), NO_MENU = CRUZ | ANALOGICO | ABRE | bits(B.LB, B.RB, B.A, B.B, B.X, B.Y, B.R3), auto = { ate: 0, tela: '', t: null, atraso: 0, cidade: false };
 function sozinho(b, novos) {
   if (!D().sozinho || !atual.jogo.info.leitura.sozinho || atual.jogo.info.leitura.continua || !status.jogo) return; const mm = D().botaoMenu; if (mm && (b & mm) === mm) { clearTimeout(auto.t); auto.atraso = 0; return; }
-  const menu = Date.now() < auto.ate; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | bits(B.R3) | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'inspecao') { quer &= ~(CRUZ | ANALOGICO); } // ali o direcional só anda pelas palavras: a resposta continua na tela
+  const menu = Date.now() < auto.ate; if (!menu) auto.tela = ''; let quer = novos & (menu ? NO_MENU : CRUZ | ABRE | bits(B.R3) | (auto.cidade ? bits(B.A) : 0)); if (menu && auto.tela === 'inspecao') { quer &= ~(CRUZ | ANALOGICO); } // ali o direcional só anda pelas palavras: a resposta continua na tela
   if (menu && auto.tela === 'passivas') quer &= ~(CRUZ | ANALOGICO | bits(B.A, B.X, B.Y));
-  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? D().espera || 400 : 480; }
+  if (quer) { if (aviso.isVisible()) { aviso.webContents.send('limpa'); aviso.hide(); } auto.atraso = quer & (CRUZ | ANALOGICO) ? D().espera || 400 : auto.tela === 'passivas' ? 650 : 480; }
   if (!auto.atraso) return; clearTimeout(auto.t); if (b & (CRUZ | ANALOGICO | bits(B.R3))) return; // ainda segurando: espera soltar para ler o item em que parou
   const vai = () => { if (lendo) { auto.t = setTimeout(vai, 40); return; } auto.atraso = 0; olhar('sozinho'); }; auto.t = setTimeout(vai, auto.atraso);
 }

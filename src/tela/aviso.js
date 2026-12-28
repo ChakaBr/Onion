@@ -29,7 +29,7 @@ onion.aviso(async a => {
     seg = Math.max(seg, 10); let faltaAlgo = 0; for (const m of a.marcas) { const s = !m.certo ? ['--naosei', '–'] : m.falta.length ? ['--vender', '!'] : ['--usa', '✓'], e = h('span', 'marca', s[1]); e.style.cssText = `--v:var(${s[0]});left:${(m.x + m.w) / k + H * .012}px;top:${(m.y + m.h / 2) / k}px`; palco.append(e); if (m.falta.length) faltaAlgo++; }
     const c = h('div', 'quadro'); Object.assign(c.style, { left: '41vw', top: '17vh', width: '17.5vw', maxHeight: '70vh', overflow: 'hidden' }); c.append(h('h2', '', faltaAlgo || a.faltam.length ? 'O que falta nas habilidades' : 'Tudo certo com a build')); const u = h('ul'); for (const m of a.marcas.filter(m => m.falta.length).slice(0, 6)) { const l = h('li'); l.append(h('b', '', m.nome), nomes(m.falta)); u.append(l); } if (a.faltam.length) { const l = h('li'); l.append(h('b', '', 'Não vi nesta tela'), nomes(a.faltam)); u.append(l); } c.append(u); palco.append(c); fala(faltaAlgo ? 'Faltam gemas em ' + faltaAlgo + (faltaAlgo > 1 ? ' habilidades' : ' habilidade') : '', a.voz);
   } else if (a.tipo === 'passivas') {
-    seg = Math.max(seg, 20); const c = h('div', 'quadro'); Object.assign(c.style, { left: '1.6vw', bottom: '7vh', width: '31vw' }); const g = a.grupos[0];
+    seg = Math.max(seg * 2, 40); const c = h('div', 'quadro'); Object.assign(c.style, { left: '1.6vw', bottom: '7vh', width: '31vw' }); const g = a.grupos[0];
     if (!g) c.append(h('h2', '', a.total ? 'Sequência completa' : 'Esta build não trouxe a árvore'));
     else {
       await Mapa.carrega(); const ns = g.map(p => p.n), lista = ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns.at(-1) : String(ns[0]); c.append(h('h2', '', `Próximo ponto: ${lista}`));
