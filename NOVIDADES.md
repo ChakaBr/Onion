@@ -6,6 +6,10 @@ Habilidades
 - Uma leitura ruim não apaga mais o que ele já sabia.
 - Muitas gemas são reconhecidas pelo desenho, sem precisar passar por cima: Área Amplificada, Profusão de Cargas, Hemocristais, Carga Perpétua e outras.
 
+- Toda habilidade da build de sangramento diz as gemas dela, conferidas uma por uma com o guia: entraram as de Frenesi de Combate, Espeto, Explosão Arenosa e Ventos Talhadores.
+- Quando sobra Espírito, o Onion avisa qual habilidade já dá para ligar.
+- Gema a mais em um encaixe, com as do guia já no lugar, agora diz **PODE FICAR**.
+
 Passivas
 
 - Encaixe de joia agora diz **qual joia pôr** e o que procurar nela, com uma segunda opção e a melhor que ele já viu com você. É uma conta do Onion com os atributos que a build usa.

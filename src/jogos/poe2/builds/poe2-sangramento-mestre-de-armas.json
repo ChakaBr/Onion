@@ -68,8 +68,12 @@
      "pt": "Ataques Rápidos II"
     },
     {
-     "en": "Defensive Stance",
-     "pt": "Postura Defensiva"
+     "en": "Open Wound II",
+     "pt": "Ferida Aberta II"
+    },
+    {
+     "en": "Rage III",
+     "pt": "Fúria III"
     }
    ]
   },
@@ -158,8 +162,13 @@
    "pt": "Espeto",
    "botao": "LT + A",
    "conjunto": 0,
-   "suportes": [],
-   "quando": "Abre o chefe"
+   "suportes": [
+    {
+     "en": "Impaling Blade I",
+     "pt": "Lâmina Empaladora I"
+    }
+   ],
+   "nota": "Abre o chefe"
   },
   {
    "en": "Engage",
@@ -168,12 +177,12 @@
    "conjunto": 0,
    "suportes": [
     {
-     "en": "Impaling Blade I",
-     "pt": "Lâmina Empaladora I"
+     "en": "Magnified Area I",
+     "pt": "Área Amplificada I"
     },
     {
-     "en": "Charge Profusion I",
-     "pt": "Profusão de Cargas I"
+     "en": "Impaling Blade I",
+     "pt": "Lâmina Empaladora I"
     }
    ]
   },
@@ -186,10 +195,6 @@
     {
      "en": "Tireless",
      "pt": "Incansável"
-    },
-    {
-     "en": "Second Wind I",
-     "pt": "Fôlego Renovado I"
     }
    ]
   },
@@ -198,7 +203,16 @@
    "pt": "Frenesi de Combate",
    "botao": "sempre ligado",
    "conjunto": 0,
-   "suportes": [],
+   "suportes": [
+    {
+     "en": "Charge Profusion II",
+     "pt": "Profusão de Cargas II"
+    },
+    {
+     "en": "Lunar Bombardment",
+     "pt": "Bombardeio Lunar"
+    }
+   ],
    "quando": "Quando tiver 30 de Espírito livre"
   },
   {
@@ -216,12 +230,16 @@
      "pt": "Areias Erodidas"
     },
     {
-     "en": "Blood Reave",
-     "pt": "Devastação de Sangue"
+     "en": "Pin",
+     "pt": "Aprisionamento"
     },
     {
      "en": "Haemocrystals",
      "pt": "Hemocristais"
+    },
+    {
+     "en": "Blood Reave",
+     "pt": "Devastação de Sangue"
     }
    ],
    "quando": "Mais tarde"
@@ -247,9 +265,23 @@
     {
      "en": "Blazing Critical",
      "pt": "Crítico Fulgente"
+    },
+    {
+     "en": "Heft",
+     "pt": "Robustez"
     }
    ],
-   "quando": "Só para chefe final"
+   "quando": "Só para chefe final",
+   "reserva": true
+  },
+  {
+   "en": "Berserk",
+   "pt": "Loucura Furiosa",
+   "botao": "sempre ligado",
+   "conjunto": 0,
+   "quando": "Do Ato 5 em diante, com Espírito livre",
+   "suportes": [],
+   "semReforco": true
   }
  ],
  "transicao": [
@@ -264,6 +296,12 @@
    "pt": "Velocidade de Recarga I",
    "para": "Fúria Sangrenta",
    "ate": "Velocidade de Recarga II"
+  },
+  {
+   "en": "Charge Profusion I",
+   "pt": "Profusão de Cargas I",
+   "para": "Frenesi de Combate",
+   "ate": "Profusão de Cargas II"
   }
  ],
  "equipamento": {
@@ -1267,8 +1305,23 @@
   "armas": [
    "Two Hand Swords"
   ],
-  "defesa": ["A"],
-  "atributos": ["fisico", "velocidade", "corpo", "vida", "fogo", "frio", "raio", "caosres", "todasres", "forca", "destreza", "movimento"],
+  "defesa": [
+   "A"
+  ],
+  "atributos": [
+   "fisico",
+   "velocidade",
+   "corpo",
+   "vida",
+   "fogo",
+   "frio",
+   "raio",
+   "caosres",
+   "todasres",
+   "forca",
+   "destreza",
+   "movimento"
+  ],
   "gemaHabilidade": 9,
   "gemaEspirito": 8,
   "gemaReforco": 3,

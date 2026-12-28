@@ -79,7 +79,7 @@ const corteDe = en => (atual.jogo.corte ? atual.jogo.corte(en) : '');
 function confereHabilidades(r) {
   const m = eu(), b = atual.build; if (!b) return; if (Date.now() - sessao.conferidaEm > 90e3) sessao.conferidas = {}; sessao.conferidaEm = Date.now(); const marcas = [];
   for (const h of r.habilidades || []) { m.niveisGemas[h.en] = h.nivel; sessao.conferidas[h.en] = 1; const q = b.habilidades.find(x => x.en === h.en), falta = q ? q.suportes.filter(s => !m.postas[q.en + '|' + s.en]) : []; marcas.push({ x: h.x, y: h.y, w: h.w, h: h.h, nome: h.nome, certo: !!q, falta: falta.map(s => ({ pt: s.pt, n: corteDe(s.en) })), total: q ? q.suportes.length : 0 }); }
-  E.salva(); const faltam = b.habilidades.filter(x => !x.quando && !sessao.conferidas[x.en]).map(x => ({ pt: x.pt, n: corteDe(x.en) })); mostra({ tipo: 'habilidades', marcas, faltam });
+  E.salva(); if (r.espirito != null) m.espirito = r.espirito; E.salva(); const ativa = atual.jogo.ativa || (x => !x.quando), dicas = m.espirito ? b.habilidades.filter(x => x.quando && !m.niveisGemas[x.en] && ativa(x, m)).map(x => `Você tem ${m.espirito} de Espírito livre: já dá para ligar ${x.pt}.`) : []; const faltam = b.habilidades.filter(x => ativa(x, m) && !sessao.conferidas[x.en]).map(x => ({ pt: x.pt, n: corteDe(x.en) })); mostra({ tipo: 'habilidades', marcas, faltam, dicas });
 }
 function proximas(n = 1) {
   const b = atual.build, m = eu(), p = b && b.passivas; if (!p) return { grupos: [], feito: 0, total: 0 }; const G = p.paradas.filter(g => g[g.length - 1] > m.feitoAte).slice(0, n + 2);

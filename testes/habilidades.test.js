@@ -7,10 +7,10 @@ const A = (en, ...v) => ({ en, pt: jogo.pt(en), valores: v }), item = (lugar, ca
 const H = {
   'h-brutalidade': ['CERTO', /Certa em Impulso Dilacerante/, ['Impulso Dilacerante', 1], { 'Brutalidade II': 'tem', 'Aprisionamento': 'tem', 'Atordoamento II': 'falta', 'Área Concentrada': 'fora' }],
   'h-perfurar-2': ['USA', /Faltam 4 de 5/, null, { 'Aflição Rápida II': 'falta', 'Brutalidade II': 'talvez', 'Robustez': 'falta', 'Crescimento Ancestral': 'falta', 'Fúria III': 'falta', 'Crescente': 'fora' }],
-  'h-proeza-sel': ['USA', /Conjunto 1/, null, { Hemocristais: 'tem', 'Carga Perpétua': 'tem', 'Ataques Rápidos II': 'falta', 'Postura Defensiva': 'falta' }],
+  'h-proeza-sel': ['USA', /Conjunto 1/, null, { Hemocristais: 'tem', 'Carga Perpétua': 'tem', 'Ataques Rápidos II': 'falta', 'Ferida Aberta II': 'falta', 'Fúria III': 'falta' }],
   'h-ataques-rapidos': ['NÃO É DA BUILD', /Golpe com Espada, que é o ataque comum/, ['Golpe com Espada', 0], {}],
   'h-crescente': ['TROCA', /Em Perfurar, tire esta e ponha Aflição Rápida II/, ['Perfurar', 0], { 'Crescente I': 'fora' }],
-  'h-profusao-1-g': ['CERTO', /Certa em Engajar/, ['Engajar', 1], { 'Profusão de Cargas I': 'tem', 'Lâmina Empaladora I': 'talvez' }],
+  'h-profusao-1-g': ['TROCA', /Em Engajar, tire esta e ponha Área Amplificada I/, ['Engajar', 1], { 'Profusão de Cargas I': 'fora', 'Lâmina Empaladora I': 'talvez' }],
   'h-sangue-arena': ['DEIXE ASSIM', /ascendência Mestre de Armas/, null, {}],
   'h-caminhante': ['DEIXE ASSIM', /botas Nascimento da Fúria/, null, {}],
 };
@@ -33,9 +33,15 @@ test('passou uma vez, não precisa passar de novo: Área Amplificada e Profusão
 test('tela de hoje: o que a versão antiga guardou é aproveitado, e nada se perde', async () => {
   const p = R.abre(path.join(D, 'en-US', 'h-1130.passos.gz')), eu = novo(), ic = []; eu.encaixes = { 'Herald of Blood': [{ nome: 'Área Amplificada I', en: 'Magnified Area I' }, { nome: 'Aprisionamento', en: 'Pin' }, { nome: 'Atordoamento I', en: 'Stun I' }], 'Blood Rage': [{ nome: 'Velocidade de Recarga I', en: 'Cooldown Recovery I' }] };
   for (let i = 0; i < 3; i++) { const s = await ler({ pede: async o => R.responde(p, o) }, jogo, { escala: 2 }); jogo.sincroniza(s, eu, ic, build); const nomes = h => s.lista.find(l => l.nome === h).gemas.map(g => g.nome); assert.deepEqual(nomes('Arauto Sangrento'), ['Área Amplificada I', 'Aprisionamento', 'Atordoamento I']); assert.equal(nomes('Fúria Sangrenta')[0], 'Velocidade de Recarga I'); assert.equal(nomes('Fúria Sangrenta')[1], 'Profusão de Cargas'); assert.deepEqual(nomes('Condutor de Lâmina'), ['Avivamento', 'Projeção Astral', 'Chão Alastrante']); }
-  for (const g of ['Magnified Area I', 'Pin', 'Stun I']) assert.equal(eu.postas['Herald of Blood|' + g], 1, g);
+  for (const g of ['Magnified Area I', 'Pin', 'Stun I']) assert.equal(eu.postas['Herald of Blood|' + g], 1, g); assert.equal((await ler({ pede: async o => R.responde(p, o) }, jogo, { escala: 2 })).espirito, 30);
 });
 test('sem o nome da gema, não inventa um pelas categorias', async () => { const p = R.abre(path.join(D, 'en-US', 'h-1143.passos.gz')), s = await ler({ pede: async o => R.responde(p, o) }, jogo, { escala: 2 }); assert.ok(!s.foco || !/Espada/.test(s.foco.nome)); });
+test('toda habilidade da build diz as gemas dela, e a de mais tarde vale assim que o jogador tem', () => {
+  const A = require('../src/jogos/poe2/avaliar'); for (const h of build.habilidades) assert.ok(h.suportes.length || h.semReforco, h.pt + ' sem gemas'); for (const h of build.habilidades) for (const s of h.suportes) assert.ok(jogo.porEn.has(s.en) && jogo.pt, s.en);
+  const f = n => ({ tipo: 'gema', nome: 'Frenesi de Combate', en: 'Combat Frenzy', suporte: false, nivel: n, seguro: true, encaixada: true, linha: { gemas: [], encaixes: [] }, quadro: { linhas: [] } }), eu = novo(), v = jogo.avaliar(f(11), ctx(eu)); assert.deepEqual(v.gemas.map(g => g.pt), ['Profusão de Cargas II', 'Bombardeio Lunar']);
+  assert.ok(!A.faltam(ctx(eu)).some(s => s.em === 'Frenesi de Combate')); eu.niveisGemas = { 'Combat Frenzy': 11, 'Slicing Winds': 10 }; assert.equal(A.faltam(ctx(eu)).filter(s => s.em === 'Frenesi de Combate').length, 2); assert.ok(!A.faltam(ctx(eu)).some(s => s.em === 'Ventos Talhadores'), 'a de chefe final não entra na conta');
+  const b = { tipo: 'gemaBruta', especie: 'espirito', nivel: 11, nome: 'Gema Espiritual Bruta', quadro: { linhas: [] } }, e2 = { ...novo(), niveisGemas: { 'Herald of Blood': 11 } }; assert.equal(jogo.avaliar(b, ctx(e2)).veredito, 'guarda'); e2.espirito = 30; const r = jogo.avaliar(b, ctx(e2)); assert.equal(r.veredito, 'usa'); assert.match(r.motivo, /Frenesi de Combate/);
+});
 test('gema trocada por outra sai da memória, e a memória antiga (sem desenho) é aproveitada', async () => {
   const eu = novo(), ic = []; eu.encaixes = { 'Herald of Blood': [{ nome: 'Aprisionamento', en: 'Pin' }, { nome: 'Área Amplificada I', en: 'Magnified Area I' }] }; const s = await le('pt-BR', 'h-area-amplificada'); s.foco = null; for (const h of s.lista) for (const e of h.encaixes) e.aqui = false; jogo.sincroniza(s, eu, ic, build); assert.equal(s.lista.find(h => h.en === 'Herald of Blood').gemas[0].nome, 'Área Amplificada I');
   const x = { ...eu.encaixes['Herald of Blood'][0] }; eu.encaixes['Rending Dash'] = [x]; for (let i = 0; i < 2; i++) { const q = await le('pt-BR', 'h-area-amplificada'); q.foco = null; jogo.sincroniza(q, eu, ic, build); } assert.notEqual((eu.encaixes['Rending Dash'] || [])[0] && eu.encaixes['Rending Dash'][0].nome, 'Área Amplificada I');
