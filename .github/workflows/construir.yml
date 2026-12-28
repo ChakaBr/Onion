@@ -29,11 +29,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 4
         run: |
-          Invoke-WebRequest https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe -OutFile vigem.exe
-          Start-Process .\vigem.exe -ArgumentList '/exenoui','/qn','/norestart' -Wait; Start-Sleep 3
-          Get-PnpDevice -FriendlyName '*ViGEm*' -ErrorAction SilentlyContinue | Format-Table Status,FriendlyName
-          pip install vgamepad
-          Remove-Item vigem.exe
+          $d = "$env:RUNNER_TEMP\vg"; New-Item -ItemType Directory $d -Force | Out-Null
+          Invoke-WebRequest https://files.pythonhosted.org/packages/06/a5/990701a89ea8d7528a269c2be1ba71d888de38a762a1b0f8d8eae4c2be62/vgamepad-0.2.0.tar.gz -OutFile "$d\v.tar.gz"
+          if ((Get-FileHash "$d\v.tar.gz").Hash -ne '6ac247e6441e194a0277b46f6f9abc02d7995de5ed8dc495b67eddd214364a88') { throw 'arquivo diferente do esperado' }
+          tar xzf "$d\v.tar.gz" -C $d
+          $p = Start-Process msiexec -ArgumentList '/i',"$d\vgamepad-0.2.0\vgamepad\win\vigem\install\x64\ViGEmBusSetup_x64.msi",'/qn','/norestart' -PassThru
+          if (!$p.WaitForExit(90000)) { $p.Kill(); 'instalador travou' } else { "instalador saiu com $($p.ExitCode)" }
+          Start-Sleep 3; Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object FriendlyName -match 'Virtual Gamepad|ViGEm' | Format-Table Status,FriendlyName
+          "PYTHONPATH=$d\vgamepad-0.2.0" | Out-File -Append $env:GITHUB_ENV
       - name: Teste de ponta a ponta
         shell: pwsh
         timeout-minutes: 8
