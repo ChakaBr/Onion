@@ -62,4 +62,10 @@ function fileiras(brutas, p, folga = 0) {
   return { ls: out, borda: [a.length ? Math.min(...a) : null, b.length ? Math.max(...b) : null] };
 }
 function regiao(p, W, H) { const x = Math.max(0, Math.floor(p.x0)), y = Math.max(0, Math.floor(p.topo - p.h * 3.2)); return { x, y, w: Math.min(W, Math.ceil(p.x1)) - x, h: Math.min(H, Math.ceil(p.fim + p.h * 1.6)) - y, escala: Math.max(1, Math.min(4, 42 / p.h)) }; }
-module.exports = { geometria, fileiras, regiao, ehPe, ehNivel, ehRequer, junta, meio };
+// linhas de um quadro têm distância certinha: um vão de duas linhas quer dizer que uma não foi lida
+const alt = l => l.y + l.h / 2;
+function buracos(ls, p) {
+  const ds = []; for (let i = 1; i < ls.length; i++) { const d = alt(ls[i]) - alt(ls[i - 1]); if (d > p.h * .9 && d < p.h * 1.7) ds.push(d); } if (ds.length < 3) return []; const passo = ds.sort((a, b) => a - b)[ds.length >> 1], out = [], rq = ls.findIndex(l => ehRequer(l.t)); if (rq < 0) return [];
+  for (let i = rq + 1; i < ls.length; i++) { const a = ls[i - 1], b = ls[i], d = alt(b) - alt(a); if (d > passo * 1.82) out.push({ a, b, y0: alt(a) + passo * .55, y1: alt(b) - passo * .55, passo }); if (ehPe(b.t)) break; } return out;
+}
+module.exports = { buracos, geometria, fileiras, regiao, ehPe, ehNivel, ehRequer, junta, meio };

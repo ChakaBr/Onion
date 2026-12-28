@@ -16,6 +16,8 @@ jobs:
         continue-on-error: true
         run: Add-WindowsCapability -Online -Name "Language.OCR~~~pt-BR~0.0.1.0"
       - run: dotnet build olho/olho.csproj -c Release -o olho/bin/saida
+      - shell: bash
+        run: cd testes/telas && for f in c-*.jpg; do magick "$f" -filter Triangle -resize 1920x1080! -quality 95 "${f%.jpg}-m.jpg"; magick "$f" -filter Lanczos -resize 2560x1440! -quality 95 "${f%.jpg}-g.jpg"; done; ls | wc -l
       - run: node testes/colher.js olho/bin/saida/onion-olho.exe ${{ matrix.idioma }} c-
       - shell: bash
         run: |

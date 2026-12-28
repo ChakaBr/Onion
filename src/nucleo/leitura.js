@@ -20,7 +20,7 @@ async function ler(olho, jogo, pedido) {
   }
   if (regioes.length) { const t = jogo.lerTela(r); if (bom(t) >= bom(s)) s = t; else r.linhas = antes; }
   // um quadro só, mas com número faltando: a mesma busca nos moldes
-  if (jogo.refina && s.geo && s.geo.length === 1 && s.foco && s.foco.tipo === 'equipamento' && s.foco.perdidas) { const t = await jogo.refina(s, r, pede), i = t.itens[0]; extra += t.ms; if (i && i.perdidas < s.foco.perdidas && i.atributos.length >= s.foco.atributos.length) { i.equipado = i.equipado || s.foco.equipado; s.foco = i; s.itens = [i]; if (i.equipado) s.equipados = [i]; } }
+  if (jogo.refina && s.geo && s.geo.length === 1 && s.foco && s.foco.tipo === 'equipamento' && (s.foco.perdidas || s.buracos)) { const t = await jogo.refina(s, r, pede), i = t.itens[0]; extra += t.ms; if (i && i.atributos.length >= s.foco.atributos.length && (i.perdidas <= s.foco.perdidas || i.falhas.some(f => f.cega))) { i.equipado = i.equipado || s.foco.equipado; s.foco = i; s.itens = [i]; if (i.equipado) s.equipados = [i]; } }
   return fim(extra);
   function fim(x) { s.ms = r.ms + x; s.idioma = r.idioma; s.x = r.x; s.y = r.y; s.bruto = r; s.comMenu = comMenu || !!s.foco || !!s.tela; s.inspecao = s.inspecao || insp; return s; }
 }

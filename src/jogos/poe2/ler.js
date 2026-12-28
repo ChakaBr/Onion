@@ -189,14 +189,22 @@ function falhas(it, ls) { // linhas de atributo que não viraram número: guarda
 function montaItem(ls, p, borda) { const it = item(quadro(ls, p, borda)); if (it && it.tipo === 'equipamento') { it.falhas = falhas(it, ls); it.atributos = it.atributos.filter(a => { if (a.duvida) it.falhas.push({ texto: a.pt, en: a.en, pt: a.pt, y: a.y }); return !a.duvida; }); it.perdidas = it.falhas.length; it.painel = p; } return it; }
 const vale = i => (i ? 10 + (i.seguro ? 5 : 0) + (i.atributos || []).length * 2 - (i.falhas || []).length + (i.dpsFisico ? 3 : 0) : 0);
 
+const temTinta = (g, w, h) => { let c = 0; const n = g.length / w | 0; for (let x = 0; x < w; x++) { let m = 0; for (let y = 0; y < n; y++) m = Math.max(m, g[y * w + x]); if (m > 135) c++; } return c > h * 3; };
 // relê cada quadro ampliado, na mesma foto, e busca nos moldes os números que o leitor do Windows deixou passar
 async function refina(s, r, pede) {
   const itens = []; let ms = 0;
   for (const p of s.geo.slice(0, 6)) {
     const a = P.fileiras(r.linhas, p), g = P.regiao(p, r.W, r.H), q = await pede({ cmd: 'reler', ...g }); ms += q.ms || 0;
     const b = q.erro ? { ls: [], borda: [] } : P.fileiras(q.linhas, p, 3), borda = [a.borda[0] ?? b.borda[0], a.borda[1] ?? b.borda[1]]; let ls = funde(a.ls, b.ls, p.h); const fora = ls.reduce((m, l, i) => (l.y < p.y - p.h * .5 && P.ehPe(l.t) ? i : m), -1); ls = ls.slice(fora + 1).filter(l => l.y > p.topo - p.h * 3 && (l.y > p.y || l.t.replace(/[^\p{L}]/gu, '').length > 2));
+    // linha que sumiu inteira: relê só aquela faixa. Se tem tinta e não dá para ler, fica registrado como dúvida
+    const cegas = []; for (const v of P.buracos(ls, p)) {
+      if (!colorida(v.a) && !P.ehRequer(v.a.t) && !colorida(v.b)) continue; const x = Math.max(0, Math.floor(p.t0 || p.cx - p.hw - p.h * 2)), f = { x, y: Math.max(0, Math.floor(v.y0 - p.h * .55)), w: Math.ceil(Math.min(r.W, p.x1)) - x, h: Math.ceil(v.y1 - v.y0 + p.h * 1.1) }; let achou = 0;
+      for (const e of [42, 60, 30]) { const z = await pede({ cmd: 'reler', ...f, escala: Math.max(1, Math.min(5, e / p.h)) }); ms += z.ms || 0; const n = z.erro ? [] : P.fileiras(z.linhas, p, 3).ls.filter(l => l.y + l.h / 2 > v.y0 - p.h * .2 && l.y + l.h / 2 < v.y1 + p.h * .2 && l.t.length > 5); if (n.length) { ls.push(...n); achou = n.length; break; } }
+      if (!achou) { const t = await pede({ cmd: 'pedaco', x: f.x, y: Math.ceil(v.y0 - p.h * .3), w: f.w, h: Math.max(6, Math.floor(v.y1 - v.y0 + p.h * .6)) }); if (t.cinza && temTinta(Buffer.from(t.cinza, 'base64'), t.w, p.h)) cegas.push(v); }
+    }
+    ls.sort((a, b) => a.y - b.y);
     for (const l of zona(ls)) { const at = atributo(l.t); if ((at && !at.duvida) || l.t.length < 5 || historia(l.c)) continue; const n = await numero2(l, at, p, r, pede); ms += n.ms; if (n.t) l.t = n.t; }
-    const it = montaItem(ls, p, borda); if (it) itens.push(it);
+    const it = montaItem(ls, p, borda); if (it && it.falhas) { for (const v of cegas) it.falhas.push({ texto: '', en: null, pt: null, cega: true, y: v.y0 }); it.perdidas = it.falhas.length; } if (it) itens.push(it);
   }
   return { itens, ms };
 }
@@ -237,7 +245,7 @@ function lerTela(r, prontos) {
   // o item em foco é o que não está equipado; os equipados servem de comparação
   const itens = achados.filter(a => a.quadro.linhas.length > 1).sort((a, b) => b.seguro - a.seguro || b.quadro.linhas.length - a.quadro.linhas.length);
   saida.foco = itens.find(i => !i.equipado) || itens[0] || null; saida.equipados = itens.filter(i => i.equipado);
-  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.itens = eqs.sort((a, b) => a.quadro.x - b.quadro.x || a.quadro.y - b.quadro.y);
+  const eqs = itens.filter(i => i.tipo === 'equipamento'); saida.geo = geo; saida.buracos = geo.length === 1 ? P.buracos(P.fileiras(r.linhas, geo[0]).ls, geo[0]).length : 0; saida.itens = eqs.sort((a, b) => a.quadro.x - b.quadro.x || a.quadro.y - b.quadro.y);
   saida.inspecao = ls.some(l => l.y > H * .9 && /expandir/.test(chave(l.t)) && /fechar|navegar/.test(chave(l.t))) || ls.some(l => l.y > H * .85 && semelhanca(chave(l.t), 'modo de inspecao') > .75);
   return saida;
 }
