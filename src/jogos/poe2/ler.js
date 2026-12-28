@@ -295,7 +295,7 @@ async function mercado(s, r, pede) {
   if (!q) { // no Modo de Inspeção não há moldura dourada: o escolhido fica aceso e os outros, apagados
     const luz = p => { const c = ls.filter(l => l.x + l.w / 2 > p.x0 && l.x + l.w / 2 < p.x1 && l.y > p.topo - p.h && l.y < p.fim + p.h).flatMap(l => l.ws.map(w => Math.max(...w.c))).sort((a, b) => a - b); return c[Math.floor(c.length * .6)] || 0; }, g = P.geometria(ls.filter(l => l.x > r.W * .4)).map(p => ({ p, l: luz(p) })).sort((a, b) => b.l - a.l); if (!s.insp && !MER.inspecao(ls, r.H)) return s; if (!g.length || (g[1] && g[0].l < g[1].l + 18)) return s; const p = g[0].p; q = { x0: p.x0 - p.h * 2, x1: p.x1 + p.h * 2, y0: p.topo - p.h * 3.4, y1: p.fim + p.h * 2.2 }; r.linhas = MER.dentro(r.linhas, q, q.x0); r.mercado = q; return lerTela(r);
   }
-  const coluna = (q.x0 + q.x1) / 2 - r.H * .17, preco = MER.custo(linhas(MER.dentro(r.linhas, { ...q, x1: coluna }, q.x0)), r.H); r.linhas = MER.dentro(r.linhas, q, coluna); r.mercado = { ...preco, ...q }; return lerTela(r);
+  const coluna = (q.x0 + q.x1) / 2 - r.H * .17, lado = linhas(MER.dentro(r.linhas, { ...q, x1: coluna }, q.x0)), preco = MER.custo(lado); if (preco.preco) { const n = await MER.quantidade(lado, r.H, pede); if (n) preco.preco.n = n.n; } r.linhas = MER.dentro(r.linhas, q, coluna); r.mercado = { ...preco, ...q }; return lerTela(r);
 }
 // tela de Habilidades: junta a lista, os encaixes e a gema em que o cursor está
 async function encaixes(s, r, pede) {

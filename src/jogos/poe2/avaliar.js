@@ -134,7 +134,18 @@ function mudancas(novo, velho, r) {
   const k = new Map(); for (const [l, q] of [[novo, 0], [velho, 1]]) for (const p of l.partes) { const o = k.get(p.k) || { p, v: [0, 0], n: [0, 0] }; o.v[q] = p.valor; o.n[q] = p.pontos; k.set(p.k, o); }
   return [...k.values()].map(o => ({ ...o, d: o.n[0] - o.n[1] })).filter(o => Math.abs(o.d) > .5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).sort((a, b) => b.d - a.d).map(o => { const d = o.v[0] - o.v[1]; return { pt: `${d > 0 ? '+' : '−'}${num(Math.abs(d))}${o.p.pc ? '%' : ''} ${o.p.rotulo}`, s: o.d > 0 ? 'tem' : 'fora', nota: `${num(o.v[0])} contra ${num(o.v[1])}` }; });
 }
+// quanto pedem, em Exaltado. Quantidade não lida (0): sabe só a moeda, e o valor é o mínimo possível
+function pedem(it, c) {
+  const q = it.mercado && it.mercado.preco; if (!q) return null; const en = /Divino/.test(q.moeda) ? 'Divine Orb' : /Caos/.test(q.moeda) ? 'Chaos Orb' : '', d = en ? c.preco({ tipo: 'moeda', en, quantidade: 1 }) : { exaltado: 1 }, um = d ? d.exaltado : 0, nome = q.n > 1 ? q.moeda.replace('Orbe', 'Orbes').replace(/(Divino|Exaltado)$/, '$1s') : q.moeda;
+  return { ex: um * (q.n || 1), pt: q.n ? `Pedem ${num(q.n)} ${nome}${en && um ? ` (uns ${num(Math.round(um * q.n))} Exaltados)` : ''}.` : `Pedem em ${q.moeda}${en && um ? ` (cada um vale uns ${num(Math.round(um))} Exaltados)` : ''}: confira quantos.` };
+}
+// o preço entra na resposta: até os mapas (nível 65) cada peça dura pouco, e meio Divino já é muito por ela
 function compra(it, c, P) {
+  const r = compara(it, c, P); if (![SIM, 'CONFIRA'].includes(r.palavra) || it.tipo !== 'equipamento') return r; const q = pedem(it, c); if (!q) return { ...r, motivo: junta('Não li o preço: confira antes.', r.motivo) };
+  const d = c.preco({ tipo: 'moeda', en: 'Divine Orb', quantidade: 1 }), nv = (c.eu || {}).nivel || 0; if (nv && nv < 65 && ((d && q.ex >= d.exaltado / 2) || /Divino/.test(it.mercado.preco.moeda))) return { ...r, veredito: 'guarda', palavra: 'CARO', motivo: junta(q.pt, `No nível ${nv} você ainda troca de peça rápido: procure parecida mais barata antes.`, r.motivo) };
+  return { ...r, motivo: junta(q.pt, r.motivo) };
+}
+function compara(it, c, P) {
   const sim = (m, x) => ({ ...v('usa', m, P(x || {})), palavra: SIM }), nao = (m, x) => ({ ...v('vende', m, P(x || {})), palavra: NEM }), b = c.build, eu = c.eu || {}, lib = { ...it, mercado: null, equipado: false };
   if (it.tipo !== 'equipamento') { const r = avaliar(lib, c); return r.veredito === 'usa' ? { ...r, palavra: SIM } : /NÃO É DA BUILD/.test(r.palavra) || r.veredito === 'vende' ? { ...r, veredito: 'vende', palavra: NEM } : r; }
   if (it.semIdentificar) return semNome(); const regra = Object.entries(b.equipamento || {}).find(([, r]) => r.classes.includes(it.categoria)), livre = GERAL[it.lugar] || (GERAL.outra.lugares.includes(it.lugar) ? GERAL.outra : null);
