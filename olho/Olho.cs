@@ -246,13 +246,13 @@ namespace Onion {
     }
     static void Escuta() {
       var ant = new uint[4]; var viu = new bool[4];
-      int volta = 0;
+      int volta = 0; bool tinha = false;
       while (true) {
         if (!ligado) { Thread.Sleep(300); continue; }
-        bool algum = false;
+        bool algum = false; int passo = tinha ? 125 : 8;
         for (int i = 0; i < 4; i++) {
           // procurar controle desligado é caro: só tenta de novo a cada ~2 s
-          if (!viu[i] && volta % 125 != 0) continue;
+          if (!viu[i] && volta % passo != 0) continue;
           Est s; int r; try { r = EstadoEx(i, out s); } catch { return; }
           if (r != 0) { if (viu[i]) { viu[i] = false; Emite(i, 0, false); } continue; }
           if (!viu[i]) { viu[i] = true; Emite(i, 0, true); }
@@ -262,7 +262,7 @@ namespace Onion {
           if (s.P.LY > Z) b |= 1u << 18; if (s.P.LY < -Z) b |= 1u << 19; if (s.P.LX < -Z) b |= 1u << 20; if (s.P.LX > Z) b |= 1u << 21;
           if (b != ant[i]) { ant[i] = b; Emite(i, b, true); }
         }
-        volta++; Thread.Sleep(algum ? 16 : 250);
+        tinha = algum; volta++; Thread.Sleep(algum ? 16 : 250);
       }
     }
     static void Emite(int i, uint b, bool on) { Olho.Diz(new { ev = "controle", n = i, b = b, on = on }); }
