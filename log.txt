@@ -1,0 +1,78 @@
+tela 1920x1080 escala 1; leitor pronto; idiomas en-US; teclas com problema: 
+primeira leitura, só para aquecer: 819 ms
+espada-altar: aviso true | Espada Longa Ornamentada | USA | Muito bom para a build. Só troque por mais que isto: | leitura 961 ms
+espada-milagre: aviso true | Lâmina Serrilhada | VENDE | 89 de dano físico por segundo, contra 185 da sua. | leitura 586 ms
+cinto-unico: aviso true | Nascimento da Fúria | USA | É único: confira o efeito dele antes de trocar. Para passar dele, busque umas botas com: | leitura 889 ms
+c-aneis-3: aviso true | Anel de Topázio | VENDE | Perde para os 2 que você usa. Tem 4 de dano físico nos ataques e 8% de resistência a fogo a menos. || Viravolta da Dor: VENDE ; *Posse do Milagre: MELHOR ; No Funesto: FICA | leitura 792 ms
+c-luvas-unhas: aviso true | Manoplas Duplas | MELHOR | Ganha 34 de vida. Perde 14% de resistência a frio e 2,5 de dano físico nos ataques. || *Unhas da Entropia: MELHOR ; Manoplas Duplas: TROCA | leitura 567 ms
+c-espada-bico: aviso true | Lâmina Arqueada | VENDE | Perde para o seu. 109 de dano físico por segundo, contra 148. || Bico do Apocalipse: VENDE ; *Gume de Confluência: MELHOR | leitura 796 ms
+gema-brutalidade: aviso true | Brutalidade II | CERTO | Certa em Impulso Dilacerante. Falta 1 de 3 gemas: | leitura 692 ms
+orbe-2: aviso true | Orbe do Caos (2) | GUARDA | Troca um atributo de um item amarelo. | leitura 497 ms
+h-brutalidade: aviso true | sem item novo
+   h-brutalidade: CERTO | tem Brutalidade II, tem Aprisionamento, falta Atordoamento II, talvez Área Concentrada
+h-perfurar-2: aviso true | Perfurar | USA | Conjunto 2. Faltam 4 de 5 gemas: | leitura 759 ms
+   h-perfurar-2: USA | falta Aflição Rápida II, talvez Brutalidade II, falta Robustez, falta Crescimento Ancestral, falta Fúria III, talvez Crescente, talvez Ataques Rápidos
+h-proeza-sel: aviso true | Proeza do Gladiador | USA | Conjunto 1. Faltam 3 de 5 gemas: | leitura 698 ms
+   h-proeza-sel: USA | tem Hemocristais, tem Carga Perpétua, falta Ataques Rápidos II, falta Ferida Aberta II, falta Fúria III
+m-mercado-1: aviso true | Resina Reverenciada | COMPRE | Pedem 1 Orbe Exaltado. Contra o seu, Amuleto de Teste: | leitura 470 ms
+   m-mercado-1: COMPRE | tem +31 de vida, tem +15 de força
+habilidades-1: aviso true | sem item novo
+certo: escolher gema | 1 2 3 4 6 Escolha nesta ordem 1 Liberar Espeto você ainda não tem 2 Liberar Engajar você ainda não tem 3 Liberar Intimidação você ainda não tem 4 Subir Impulso Dilacerante do nível 10 para o 11 5 Subi
+g-atualizavel: aviso true | sem item novo
+passivas-1: aviso true | sem item novo
+jogo: aviso true | sem item novo
+controle visto pelo Onion: true
+controle "cruz direita 60" em jogo: aviso false em 2150 ms | sem item
+controle "analogico direita 400" em jogo: aviso false em 2150 ms | sem item
+controle "botao visao 80" em espada-altar: aviso true em 1150 ms | Espada Longa Ornamentada | USA | leitura 580 ms
+controle "cruz direita 60" em espada-milagre: aviso true em 1050 ms | Lâmina Serrilhada | VENDE | leitura 477 ms
+controle "analogico direita 250" em orbe-2: aviso true em 1150 ms | Orbe do Caos (2) | GUARDA | leitura 445 ms
+controle "botao rb 80" em habilidades-1: aviso true em 1350 ms | Orbe do Caos (2) | GUARDA | leitura 445 ms
+controle "botao rb 80" em passivas-1: aviso true em 900 ms | Orbe do Caos (2) | GUARDA | leitura 445 ms
+controle "botao r3 120" em c-aneis-3: aviso true em 1900 ms | Anel de Topázio | VENDE | leitura 685 ms
+comparação continua na tela ao mexer o analógico: true
+apertou R3 de novo, a marca sai na hora: true
+controle "botao b 80" em jogo: aviso false em 2150 ms | Anel de Topázio | VENDE | leitura 728 ms
+controle "analogico direita 400" em jogo: aviso false em 2150 ms | Anel de Topázio | VENDE | leitura 728 ms
+painel aberto só pelo controle: true
+painel fechado pelo B: true
+painel aberto pela tecla: true
+filtro: 316750 bytes
+planejador: 16153 bytes
+chat recebeu: "\n/itemfilter Onion\n"
+link https://mobalytics.gg/poe-2/builds/p4wnyhofs-explosive-bleed-master-at-arms-duelist -> 1.0 Explosive Bleed Master At Arms Duelist | 20 habilidades | 173 pontos | etapas Act 1, Act 2, Act 3, Act 4, Act 5/6, Lvl 75, Lvl 80, 85 Update, 90 Update | 10151 ms
+   16 habilidades, 52 gemas; sem gemas: Loucura Furiosa; de outras etapas: 6
+   Duelista | armas Two Hand Swords | defesa A, AE | pontos soltos 0 | sem nível: Blood of the Arena, Raise Shield, Beetle Swarm, Parry | avisos: Os pesos dos atributos são os padrões do Onion. O guia não diz gema de reforço para: Loucura Furiosa.
+   Sangue da Arena[0]:  ; Erguer Escudo[0]:  ; Impulso Dilacerante[0]: Área Amplificada II, Aprisionamento, Atordoamento II, Golpe Aniquilador II, Profusão de Cargas II ; Perfurar[0]: Crescimento Ancestral, Aflição Rápida II, Robustez, Brutalidade II, Fúria III ; Ventos Talhadores[0]: Hemocristais, Empalamento, Duração Prolongada II, Crítico Fulgente, Robustez ; Condutor de Lâmina[0]: Projeção Astral, Chão Persistente II, Área Amplificada II, Avivamento, Amplificação ; Proeza do Gladiador[0]: Carga Perpétua, Ferida Aberta II, Ataques Rápidos II, Hemocristais, Fúria III ; Loucura Furiosa[0]:  ; Fúria Sangrenta[0]: Profusão de Cargas II, Velocidade de Recarga II, Bombardeio Lunar, Mobilidade ; Explosão Arenosa[0]: Duração Prolongada II, Areias Erodidas, Aprisionamento, Hemocristais, Devastação de Sangue ; Frenesi de Combate[0]: Profusão de Cargas II, Bombardeio Lunar ; Arauto Sangrento[0]: Área Amplificada II, Atordoamento II, Aprisionamento, Fuga da Prisão, Explosão de Armadura ; Beetle Swarm[0]: Velocidade de Recarga II, Demolir Armadura II, Área Concentrada ; Lâmina Ensanguentada[0]: Brutalidade II, Hemocristais, Ataques Rápidos II ; Eviscerar[0]: Robustez, Carga Perpétua, Combate Corpo a Corpo I ; Engajar[0]: Área Amplificada I, Lâmina Empaladora I ; Espeto[0]: Lâmina Empaladora I ; Golpes Ecoantes[0]: Velocidade de Recarga I ; Aparar[0]: Aparo Estilhaçante, Demolir Armadura I ; Intimidação[0]: Incansável
+link https://youtu.be/tdm1m5E6DFE ERRO O YouTube não me entregou a descrição do vídeo. Cole o link do guia da build.
+link https://mobalytics.gg/poe-2/profile/spudtheking/builds/warrior-leveling-build_poe2-1-0 -> ONE SHOT Warrior Leveling [1.0]  EASY League Starter | 17 habilidades | 123 pontos | etapas Act 1, Act 2, Act 3+, ENDGAME Variant(from 0.5) | 7554 ms
+   15 habilidades, 45 gemas; sem gemas: Presença Sobrepujante, Lufada de Asas; de outras etapas: 5
+   Guerreiro | armas Two Hand Maces, One Hand Maces | defesa A | pontos soltos 0 | sem nível: Mace Strike, Raise Shield, Uhtred's Omen, Syzygy, Branching Fissures II, Medved's Felling, Atalui's Bloodletting, Uhtred's Rite, Fire Penetration II, Armour Break III, Vorana's Siege, Armour Break II | avisos: Gemas do guia que não existem mais com este nome no jogo: blind-ii. Os pesos dos atributos são os padrões do Onion.
+   Mace Strike[0]: Ataques Rápidos II, Combate Corpo a Corpo II, Fúria III, Forjado pela Fúria II, Área Concentrada ; Erguer Escudo[0]:  ; Fúria Eterna[0]: Clareza I ; Blindagem Reciclada[0]: Duração Prolongada II, Domínio Físico ; Arauto Vulcânico[0]: Área Amplificada II, Aflição Rápida II, Duração Prolongada II, Precisão I ; Loucura Furiosa[0]: Vitalidade II, Presságio de Uhtred ; Clamor Sísmico[0]: Clamor Furioso, Incansável, Velocidade de Recarga II, Área Amplificada II ; Martelo de Forja[0]: Punho da Guerra III, Sizígia, Atordoamento II, Crítico Fulgente, Fendas Ramificadas II ; Salto Impactante[0]: Sentimento de Medved, Oposição II, Forjado pela Fúria II, Dessangramento de Atalui, Combate Corpo a Corpo II ; Investida com Escudo[0]: Ataques Rápidos II, Firmeza II, Vanguarda II, Atordoamento II, Eficiência II ; Clamor Infernal[0]: Clamor Furioso, Clamor Enfurecido II, Eficiência II, Incansável, Rito de Uhtred ; Pancada Supercarregada[0]: Penetração de Fogo II, Forjado pela Fúria II, Quebrar Armadura III, Combate Corpo a Corpo II, Cerco de Vorana ; Pancada Giratória[0]: Punho da Guerra I, Fúria I, Ataques Rápidos I, Quebrar Armadura II ; Presença Sobrepujante[0]:  ; Marca Congelante[0]: Duração Prolongada I ; Explosão Vulcânica[0]: Sintonia com o Fogo, Armamento Elemental I ; Lufada de Asas[0]: 
+link https://mobalytics.gg/poe-2/profile/screamheart/builds/poe-2-arctic-wolf-druid-build-guide -> SHRED Oracle Druid Build League Starter for 1.0 | 8 habilidades | 124 pontos | etapas 🔰Act 1, 🔰Act 2-3, 🔰Act 4-6, 🔰Maps | 5331 ms
+   7 habilidades, 30 gemas; sem gemas: nenhuma; de outras etapas: 0
+   Druida | armas Talismans | defesa A, AS | pontos soltos 7 | sem nível: Shred | avisos: Gemas do guia que não existem mais com este nome no jogo: mark-for-death. Os pesos dos atributos são os padrões do Onion.
+   Ataque Lunar[0]: Armamento Elemental II, Mordida Congelante II, Congelar, Sintonia com o Frio, Ataques Rápidos II ; Shred[0]: Área Concentrada, Sintonia com o Frio, Ataques Rápidos II, Combate Corpo a Corpo II, Robustez ; Talho Cruzado[0]: Área Concentrada, Sintonia com o Frio, Gelo Cortante II, Golpe Poderoso, Robustez ; Bênção Lunar[0]: Duração Prolongada II, Armamento Elemental II, Foco Elemental, Área Concentrada, Velocidade de Recarga II ; Uivo Ártico[0]: Congelamento Total, Mordida Congelante I, Grito Ecoante, Fôlego Renovado III, Velocidade de Recarga II ; Bote[0]: Punho da Guerra II, Marca Congelante, Velocidade de Recarga II, Fôlego Renovado III ; Arauto Glacial[0]: Área Amplificada II, Sintonia com o Frio, Armamento Elemental II, Foco Elemental, Penetração Elemental ; Fúria Eterna[0]: Canibalismo I
+link https://mobalytics.gg/poe-2/builds/huntress-leveling-build-wilsunboxile -> Huntress Leveling build | 7 habilidades | 19 pontos | etapas Imported | 4869 ms
+   5 habilidades, 8 gemas; sem gemas: nenhuma; de outras etapas: 0
+   Caçadora | armas Spears | defesa E | pontos soltos 0 | sem nível: Spear Throw, Parry | avisos: Gemas do guia que não existem mais com este nome no jogo: projectile-acceleration-i. Os pesos dos atributos são os padrões do Onion.
+   Spear Throw[0]:  ; Aparar[0]:  ; Tufão[0]: Duração Prolongada I ; Corte Giratório[0]: Ataques Rápidos I, Fúria I ; Flechas de Ponta de Gelo[0]: Armamento Elemental I, Recuo I ; Barragem[0]: Carga Perpétua ; Arauto Glacial[0]: Área Amplificada I, Armamento Elemental I
+memória própria: Browser 267, GPU 35, Network Service 92, Tab 42, Tab 33, Tab 23, Audio Service 10, Video Capture 13, Tab 272, Tab 21, Tab 68, Tab 24, Tab 86, Tab 47, Tab 30 MB; cpu parado: 0.0%
+certo: Ajustes tem Salvar cópia
+certo: a cópia foi salva
+certo: a cópia não leva o caminho deste computador
+certo: primeira vez: achou a cópia do outro
+certo: ficou igual ao outro computador
+certo: refez o filtro do jogo
+certo: dá para voltar ao que era antes
+certo: gravou a deste computador na pasta
+certo: mudou aqui, a cópia se atualizou sozinha
+certo: o outro jogou depois: aqui se atualizou sozinho
+certo: e o filtro daqui continua daqui
+certo: sem perguntar nada
+certo: os dois mudaram: pergunta, e nada some
+certo: ficou com as daqui e parou de avisar
+certo: o outro vai saber da escolha
+certo: computador novo: ficou igual sem apertar nadainstalado: C:\Users\runneradmin\AppData\Local\Programs\onion\Onion.exe; processos: Onion=5 onion-olho=1
+arquivo .onion: Cópia do Onion; abriu: 5 processos
+instalador: 110 MB
