@@ -55,6 +55,11 @@ jobs:
           "instalado: $exe; processos: $((Get-Process Onion,onion-olho -ErrorAction SilentlyContinue | Group-Object Name | ForEach-Object { $_.Name + '=' + $_.Count }) -join ' ')" | Tee-Object -Append saida\log.txt
           Add-Type -AssemblyName System.Drawing,System.Windows.Forms; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.X,$b.Y,0,0,$i.Size); $i.Save("$pwd\saida\w-instalado.png")
           Get-Process Onion,onion-olho -ErrorAction SilentlyContinue | Stop-Process -Force
+          # abrir a cópia com dois cliques: o arquivo .onion chama o Onion, que pergunta se é para usar
+          Start-Sleep 3; $c = Get-ChildItem saida\copias\*NOTEBOOK.onion | Select-Object -First 1; Invoke-Item $c.FullName; Start-Sleep 14
+          "arquivo .onion: $(cmd /c assoc .onion 2>&1); abriu: $((Get-Process Onion -ErrorAction SilentlyContinue | Measure-Object).Count) processos" | Tee-Object -Append saida\log.txt
+          $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.X,$b.Y,0,0,$i.Size); $i.Save("$pwd\saida\w-copia-dois-cliques.png")
+          Get-Process Onion,onion-olho -ErrorAction SilentlyContinue | Stop-Process -Force
           "instalador: $([math]::Round((Get-Item dist\Onion-Instalador.exe).Length/1MB)) MB" | Tee-Object -Append saida\log.txt
       - name: Guardar as fotos do teste
         if: always()
