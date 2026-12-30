@@ -1,3 +1,13 @@
+**Leve tudo para outro computador.**
+
+- Em **Ajustes**, no fim da tela, **Salvar cópia** guarda em um arquivo só a sua build, gemas, equipamento, pontos, filtro e ajustes. No outro computador, dois cliques nesse arquivo (termina em `.onion`), e fica igual.
+- Na primeira vez que abre, o Onion procura a sua cópia em Downloads, na Área de Trabalho e nas pastas do Google Drive, OneDrive e Dropbox deste computador, e oferece usar.
+- **Cópia sempre em dia:** escolha uma pasta da nuvem e o Onion atualiza a cópia sozinho. Com a mesma pasta nos dois computadores, um avisa quando o outro tem informações diferentes, e você decide qual usar.
+- Trocou sem querer? **Voltar ao que era antes** desfaz.
+- A cópia fica só onde você escolher. O Onion não envia nada para a internet.
+
+Da versão 1.4.2:
+
 **No Mercado de Trocas, o preço entra na resposta.**
 
 - Antes, **COMPRE** queria dizer só "é melhor que a sua". Agora o Onion também lê quanto pedem e mostra: "Pedem 1 Orbe Divino (uns 350 Exaltados)", com a cotação do dia.

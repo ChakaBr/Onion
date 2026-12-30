@@ -3,3 +3,7 @@ dist/
 bin/
 obj/
 *.log
+# informações de jogadores nunca vão para o GitHub
+*.onion
+onion.json
+onion.json.bak

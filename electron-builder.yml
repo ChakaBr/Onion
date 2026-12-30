@@ -10,6 +10,8 @@ extraResources:
 win:
   target: [{ target: nsis, arch: [x64] }]
   icon: recursos/onion.ico
+fileAssociations:
+  - { ext: onion, name: Cópia do Onion, description: Informações do Onion para levar a outro computador, role: Viewer }
 nsis:
   oneClick: true
   perMachine: false
