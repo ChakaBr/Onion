@@ -9,7 +9,7 @@ const chaveDe = n => String(n || '').toLowerCase(), ehObj = o => !!o && typeof o
 const FORA = ['filtroFeito', 'comecarComJogo'], sinal = (dados, builds) => crypto.createHash('sha1').update(JSON.stringify([LEVA.filter(k => !FORA.includes(k)).map(k => dados[k]), builds.map(b => [b.id, b.versao, b.etapa])], (k, v) => (k === 'visto' || k === 'lugar' ? undefined : v))).digest('hex');
 function monta(E, builds, versao, mais = {}) {
   const dados = Object.fromEntries(LEVA.filter(k => E.d[k] !== undefined).map(k => [k, E.d[k]])), bs = [...builds.m.values()].filter(b => b.arquivo.startsWith(builds.pasta)).map(({ arquivo, minha, ...b }) => ({ ...b, minha: !!minha }));
-  const eus = Object.values(E.d.eu || {}).filter(ehObj), eu = [...eus].sort((a, b) => (b.nivel || 0) - (a.nivel || 0))[0] || {}; return { onion: 'copia', formato: 1, versao, computador: maquina(), em: Date.now(), nivel: eu.nivel || null, personagens: [...new Set(eus.map(e => e.personagem).filter(Boolean))], sinal: sinal(dados, bs), ...mais, dados, builds: bs };
+  const eus = Object.values(E.d.eu || {}).filter(ehObj), ativo = (E.d.eu || {})[(E.d.build || {})[E.d.jogo]], eu = ehObj(ativo) && ativo.nivel ? ativo : [...eus].sort((a, b) => (b.nivel || 0) - (a.nivel || 0))[0] || {}; return { onion: 'copia', formato: 1, versao, computador: maquina(), em: Date.now(), nivel: eu.nivel || null, personagens: [...new Set(eus.map(e => e.personagem).filter(Boolean))], sinal: sinal(dados, bs), ...mais, dados, builds: bs };
 }
 // dois computadores na mesma pasta, cada um com o seu arquivo. "vistas" diz até que hora de cada outro já entrou naquela cópia
 // "foram" são os estados por onde aquela cópia já passou
