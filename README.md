@@ -21,7 +21,7 @@ Ele só olha e informa. Não clica, não gasta ponto e não vende nada por você
 - **Filtro de itens:** você escolhe arma, tipo de armadura, atributos, cor, tamanho e som, e ativa no jogo com um botão. Por padrão nada some do chão.
 - **Vários personagens:** reconhece de quem é a tela pelo nome e usa a build certa.
 - **Builds por link:** cole o link de um guia do Mobalytics, de um vídeo com guia na descrição, do pobb.in ou um código do Path of Building. Carrega todas as habilidades de todas as etapas do guia, cada uma com as gemas dela.
-- **Outro computador:** salva build, gemas, equipamento, pontos, filtro e ajustes em um arquivo só, ou mantém a cópia em dia em uma pasta sua, como a do Google Drive. No outro computador, abra o arquivo e fica igual.
+- **Outro computador:** salva build, gemas, equipamento, pontos, filtro e ajustes em um arquivo só, ou mantém os computadores iguais sozinho, com uma pasta sua da nuvem, como a do Google Drive. O que você faz em um aparece no outro.
 - **Planejador do jogo:** envia a build para o planejador que já vem no Path of Exile 2.
 - **Preços:** valor de orbes, gemas brutas e únicos, na moeda em que se anuncia, atualizado de hora em hora.
 

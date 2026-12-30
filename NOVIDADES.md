@@ -1,3 +1,13 @@
+**Dois computadores sempre iguais, sozinhos.**
+
+- O que você faz em um computador aparece no outro sem apertar nada: build, gemas, equipamento, pontos, filtro e ajustes. O Onion confere quando abre e a cada 3 minutos.
+- Computador novo: se a pasta da nuvem (Google Drive, OneDrive ou Dropbox) já tem a sua cópia, o Onion acha a pasta e fica igual na primeira vez que abre.
+- Só pergunta quando os dois mudaram sem se falar. Nada some: você escolhe com qual ficar, e a escolha vale nos dois.
+- Para escolher a pasta ou parar: **Ajustes**, no fim da tela, **Manter os computadores iguais**.
+- Iniciar com o Windows e o arquivo do filtro continuam sendo de cada computador.
+
+Da versão 1.5.0:
+
 **Leve tudo para outro computador.**
 
 - Em **Ajustes**, no fim da tela, **Salvar cópia** guarda em um arquivo só a sua build, gemas, equipamento, pontos, filtro e ajustes. No outro computador, dois cliques nesse arquivo (termina em `.onion`), e fica igual.
